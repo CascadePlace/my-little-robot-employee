@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>My Little Robot Employee</title>
 <style>
 *{box-sizing:border-box}
@@ -58,6 +60,74 @@ button.big:active{transform:translateY(3px);box-shadow:0 2px 0 #a06a00}
 .controls .k{min-width:62px;text-align:center;font-weight:bold;font-size:13px}
 .sub{color:#9aa6b2;font-size:13px;margin-top:16px}
 #vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 60%,rgba(0,0,0,.45))}
+/* ---------- responsive / touch ---------- */
+html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none}
+canvas{touch-action:none}
+#stats{left:calc(18px + env(safe-area-inset-left));top:calc(16px + env(safe-area-inset-top))}
+#objective{right:calc(18px + env(safe-area-inset-right));top:calc(16px + env(safe-area-inset-top))}
+.overlay{overflow-y:auto;padding:12px;touch-action:pan-y}
+.card{margin:auto}
+#hint{max-width:92vw;white-space:normal;text-align:center}
+.toast{max-width:88vw;text-align:center}
+#touch{position:fixed;inset:0;z-index:5;display:none;touch-action:none}
+body.touch.playing #touch{display:block}
+body.touch #hud{z-index:6}
+body.touch #prompt{pointer-events:auto;bottom:calc(18px + env(safe-area-inset-bottom));cursor:pointer;box-shadow:0 0 16px rgba(255,211,77,.5);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 4px rgba(255,211,77,.2)}}
+body.touch #dialog{bottom:calc(14px + env(safe-area-inset-bottom))}
+.tb{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:50%;background:rgba(20,26,34,.5);border:3px solid rgba(255,255,255,.5);color:#fff;font-weight:900;font-size:10px;letter-spacing:1px;touch-action:none;box-shadow:0 4px 12px rgba(0,0,0,.35);transition:transform .08s,background .15s,border-color .15s;text-shadow:0 1px 2px #000}
+.tb i{font-style:normal;font-size:24px;line-height:1}
+.tb.on{transform:scale(.9);background:rgba(255,211,77,.45)}
+.tb.ready{border-color:#4fe3ff;box-shadow:0 0 16px #4fe3ff}
+#bPunch{width:84px;height:84px;right:calc(24px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));border-color:#ffd34d}
+#bJump{width:68px;height:68px;right:calc(124px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom))}
+#bLift{width:74px;height:74px;right:calc(30px + env(safe-area-inset-right));bottom:calc(120px + env(safe-area-inset-bottom))}
+#bCrouch{width:58px;height:58px;right:calc(122px + env(safe-area-inset-right));bottom:calc(98px + env(safe-area-inset-bottom))}
+#bDrop{width:50px;height:50px;right:calc(118px + env(safe-area-inset-right));bottom:calc(168px + env(safe-area-inset-bottom))}
+#bPause{width:44px;height:44px;left:50%;margin-left:-22px;top:calc(10px + env(safe-area-inset-top));font-size:15px;letter-spacing:0}
+#joy{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(255,255,255,.07);border:3px solid rgba(255,255,255,.3);left:calc(100px + env(safe-area-inset-left));top:calc(100% - 96px - env(safe-area-inset-bottom));opacity:.6;pointer-events:none}
+#joy.on{opacity:1}
+#knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,255,255,.5);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+body.dlg .tb,body.dlg #joy{display:none}
+@media (max-width:760px),(max-height:540px){
+  #stats{gap:4px}
+  .hprow{gap:8px}
+  .lbl{font-size:11px}
+  .battery{width:130px;height:18px;border-width:2px}
+  .battery:after{top:3px;height:8px;right:-7px;width:5px}
+  .counter{font-size:19px;gap:5px}
+  .counter.small{font-size:13px}
+  .ico{width:20px;height:20px}
+  #objective{max-width:240px;font-size:12px;padding:6px 10px;border-radius:8px}
+  #prompt{font-size:14px;padding:6px 12px}
+  #hint{font-size:12.5px;top:calc(50% + 36px)}
+  #toasts{top:14%}
+  .toast{font-size:13.5px;padding:5px 12px}
+  #dialog{padding:10px 14px 8px;border-radius:10px;border-width:2px}
+  #dialog .who{font-size:12px;margin-bottom:3px}
+  #dialog .txt{font-size:15px;min-height:0}
+  #dialog .nx{font-size:11px;margin-top:3px}
+  .card{padding:16px 18px;border-radius:14px}
+  .logo{font-size:18px}
+  .logo span{font-size:32px}
+  .tag{font-size:13.5px;margin:10px auto 12px}
+  button.big{font-size:19px;padding:10px 28px}
+  .controls{font-size:12px;gap:4px 14px;margin-top:14px}
+  .controls .k{min-width:52px;font-size:11px}
+  .sub{font-size:11.5px;margin-top:10px}
+}
+@media (max-width:600px){
+  .lbl{display:none}
+  .battery{width:104px}
+  #objective{max-width:48vw;font-size:11px;right:calc(8px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top))}
+  #stats{left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top))}
+  #bPause{top:auto;left:auto;margin:0;right:calc(12px + env(safe-area-inset-right));bottom:calc(214px + env(safe-area-inset-bottom))}
+  .controls{grid-template-columns:1fr}
+}
+@media (max-height:420px){
+  #tagline{display:none}
+  .controls{margin-top:10px}
+}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
@@ -80,13 +150,22 @@ button.big:active{transform:translateY(3px);box-shadow:0 2px 0 #a06a00}
   <div id="dialog" class="hidden"><div class="who"></div><div class="txt"></div><div class="nx">[F] continue</div></div>
 </div>
 <div id="hurt"></div>
+<div id="touch">
+  <div id="joy"><div id="knob"></div></div>
+  <div class="tb" id="bPause" role="button" aria-label="Pause">❚❚</div>
+  <div class="tb" id="bPunch" role="button"><i>👊</i>PUNCH</div>
+  <div class="tb" id="bJump" role="button"><i>⤒</i>JUMP</div>
+  <div class="tb" id="bLift" role="button"><i>🧲</i><b>LIFT</b></div>
+  <div class="tb" id="bCrouch" role="button"><i>⤓</i>CROUCH</div>
+  <div class="tb hidden" id="bDrop" role="button"><i>✋</i>DROP</div>
+</div>
 
 <div id="title" class="overlay">
   <div class="card">
     <div class="logo">MY LITTLE<span>ROBOT EMPLOYEE</span></div>
-    <p class="tag">You are <b>Boltley</b> — a little bolt with arms, legs and a big magnetic mind. It's your first day at the Boltworks Factory and the work-bots have gone haywire. Clock in and clean up!</p>
+    <p class="tag" id="tagline">You are <b>Boltley</b> — a little bolt with arms, legs and a big magnetic mind. It's your first day at the Boltworks Factory and the work-bots have gone haywire. Clock in and clean up!</p>
     <button class="big" id="play">CLOCK IN ▸</button>
-    <div class="controls">
+    <div class="controls" id="ctrls">
       <div><span class="k">W A S D</span> Move</div>
       <div><span class="k">MOUSE</span> Look around</div>
       <div><span class="k">SPACE</span> Jump</div>
@@ -101,7 +180,7 @@ button.big:active{transform:translateY(3px);box-shadow:0 2px 0 #a06a00}
     <div class="sub">Punches only work on small Scrapbots. Big Mechabots must be hit with thrown metal.</div>
   </div>
 </div>
-<div id="pause" class="overlay hidden"><div class="card"><div class="logo"><span>PAUSED</span></div><p class="tag">Click to resume your shift.</p><button class="big" id="resume">RESUME ▸</button></div></div>
+<div id="pause" class="overlay hidden"><div class="card"><div class="logo"><span>PAUSED</span></div><p class="tag" id="pausetxt">Click to resume your shift.</p><button class="big" id="resume">RESUME ▸</button></div></div>
 <div id="dead" class="overlay hidden"><div class="card"><div class="logo"><span style="color:#ff7050;text-shadow:0 4px 0 #7a1d10">SYSTEM FAILURE</span></div><p class="tag">Boltley ran out of power… rebooting at the last checkpoint.</p></div></div>
 <div id="win" class="overlay hidden"><div class="card"><div class="logo">BOLTLEY IS<span>EMPLOYEE OF THE MONTH!</span></div><p class="tag" id="winstats"></p><button class="big" id="again">KEEP EXPLORING ▸</button></div></div>
 
@@ -116,6 +195,18 @@ const lerp = (a,b,t)=>a+(b-a)*t;
 const rand = (a,b)=>a+Math.random()*(b-a);
 const ZERO = new V3();
 const UP = new V3(0,1,0);
+// touch devices: phones/tablets (coarse pointer), or force with ?touch in the URL
+const TOUCH_START = matchMedia('(pointer: coarse)').matches || /[?&]touch\b/.test(location.search);
+let touchMode = false;
+const touch = {joy:{x:0,y:0}};
+// rewrite keyboard/mouse wording in signs, dialogue and toasts for touch players
+const TOUCH_WORDS = [
+  [/W A S D/g,'the left stick'],[/look around with the mouse/g,'drag the right side to look around'],
+  [/SPACE jumps, C crouches/g,'JUMP jumps, CROUCH crouches'],[/hold W to climb, S to climb down/gi,'push the stick up to climb, down to climb down'],
+  [/HOLD RIGHT-CLICK/g,'HOLD THROW'],[/hold right-click/gi,'hold THROW'],[/right-click/gi,'tap LIFT'],[/left-click/gi,'tap PUNCH'],
+  [/Press C again/g,'Tap CROUCH again'],[/Press C/g,'Tap CROUCH'],[/Press SPACE/g,'Tap JUMP'],[/press F/g,'tap the TALK button']
+];
+const tt = s => { if(!touchMode) return s; for(const [r,w] of TOUCH_WORDS) s = s.replace(r,w); return s; };
 
 // ================= RENDERER / SCENE =================
 const renderer = new THREE.WebGLRenderer({antialias:true});
@@ -135,7 +226,10 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
 const camera = new THREE.PerspectiveCamera(65, innerWidth/innerHeight, 0.05, 220);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+function fitView(){camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<innerHeight?80:65;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
+fitView();
+addEventListener('resize',fitView);
+addEventListener('orientationchange',()=>setTimeout(fitView,250));
 
 scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x4a3a2a, 0.55));
 const sun = new THREE.DirectionalLight(0xfff0dd, 1.9);
@@ -550,7 +644,7 @@ function makeSign(x,y,z,rot,title,lines,bg='#1f4d3a'){
   const c=makeCanvas(512,256),g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,512,256);g.strokeStyle='#eef4f0';g.lineWidth=10;g.strokeRect(12,12,488,232);
   g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font='bold 46px Trebuchet MS, sans-serif';
   const tl=wrapText(g,title,440);tl.forEach((l,i)=>g.fillText(l,256,110-(tl.length-1)*26+i*52));
-  g.font='bold 26px Trebuchet MS, sans-serif';g.fillStyle='#ffd34d';g.fillText('[F] READ',256,210);
+  g.font='bold 26px Trebuchet MS, sans-serif';g.fillStyle='#ffd34d';g.fillText(TOUCH_START?'TAP TO READ':'[F] READ',256,210);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=maxAniso;
   const face=mat({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.35,roughness:.7});
   const grp=new THREE.Group();const post=mesh(new THREE.BoxGeometry(.1,1.5,.1),M.dark);post.position.y=.75;grp.add(post);
@@ -899,7 +993,7 @@ const holdGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:T.glow,color:0x40d
 
 // ================= UI HELPERS =================
 const toastSeen={};
-function toast(msg,cls=''){const now=performance.now();if(toastSeen[msg]&&now-toastSeen[msg]<2600)return;toastSeen[msg]=now;const d=document.createElement('div');d.className='toast '+cls;d.textContent=msg;$('toasts').appendChild(d);setTimeout(()=>d.remove(),2600);while($('toasts').children.length>4)$('toasts').firstChild.remove();}
+function toast(msg,cls=''){const now=performance.now();if(toastSeen[msg]&&now-toastSeen[msg]<2600)return;toastSeen[msg]=now;const d=document.createElement('div');d.className='toast '+cls;d.textContent=tt(msg);$('toasts').appendChild(d);setTimeout(()=>d.remove(),2600);while($('toasts').children.length>4)$('toasts').firstChild.remove();}
 let lastHp=-1,lastBolts=-1,lastChips=-1,lastObj='';
 function bump(id){const el=$(id);el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');}
 function updateHUD(){
@@ -914,19 +1008,26 @@ let hurtT=0;
 
 // ================= INPUT =================
 const canvas=renderer.domElement;
-function requestLock(){try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{if(!everLocked){lockFailed=true;paused=false;$('pause').classList.add('hidden');}});}catch(e){lockFailed=true;}}
+function requestLock(){if(touchMode){lockFailed=true;return;}try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{if(!everLocked){lockFailed=true;paused=false;$('pause').classList.add('hidden');}});}catch(e){lockFailed=true;}}
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas;if(locked){everLocked=true;paused=false;$('pause').classList.add('hidden');}else if(started&&!gameOver&&!won){paused=true;$('pause').classList.remove('hidden');releaseInputs();}});
 document.addEventListener('pointerlockerror',()=>{if(!everLocked){lockFailed=true;paused=false;$('pause').classList.add('hidden');}});
-function releaseInputs(){for(const k in keys)keys[k]=false;if(tk.state==='charging'){tk.state='holding';tk.charge=0;stopChargeHum();}}
+function releaseInputs(){for(const k in keys)keys[k]=false;resetTouch();if(tk.state==='charging'){tk.state='holding';tk.charge=0;stopChargeHum();}}
 addEventListener('blur',releaseInputs);
-$('play').onclick=()=>{initAudio();started=true;$('title').classList.add('hidden');$('hud').classList.remove('hidden');requestLock();toast('Welcome, Boltley! Talk to Rivet Rick — press F','gold');sfx.bleep();};
+function pauseGame(){if(!started||gameOver||won||paused)return;paused=true;releaseInputs();$('pause').classList.remove('hidden');if(document.pointerLockElement)document.exitPointerLock();}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame();});
+$('play').onclick=()=>{initAudio();started=true;document.body.classList.add('playing');$('title').classList.add('hidden');$('hud').classList.remove('hidden');requestLock();
+  if(touchMode){try{const fs=document.documentElement.requestFullscreen;if(fs){const r=fs.call(document.documentElement,{navigationUI:'hide'});if(r&&r.then)r.then(()=>{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}).catch(()=>{});}}catch(e){}
+    if(innerHeight>innerWidth)setTimeout(()=>{if(innerHeight>innerWidth)toast('Tip: turn your phone sideways for a wider view','gold');},900);}
+  toast('Welcome, Boltley! Talk to Rivet Rick — press F','gold');sfx.bleep();};
 $('resume').onclick=()=>{requestLock();if(lockFailed){paused=false;$('pause').classList.add('hidden');}};
 $('again').onclick=()=>{$('win').classList.add('hidden');won=false;gameOver=false;requestLock();};
 document.addEventListener('contextmenu',e=>e.preventDefault());
-document.addEventListener('mousemove',e=>{if(!started||paused||gameOver||won)return;if(locked||lockFailed){camYaw-=e.movementX*.0024;camPitch=clamp(camPitch+e.movementY*.0024,-.95,1.25);}});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+let lastTouchT=-1e9;const fromTouch=()=>performance.now()-lastTouchT<900;
+document.addEventListener('mousemove',e=>{if(!started||paused||gameOver||won||fromTouch())return;if(locked||lockFailed){camYaw-=e.movementX*.0024;camPitch=clamp(camPitch+e.movementY*.0024,-.95,1.25);}});
 document.addEventListener('mousedown',e=>{
-  if(!started||gameOver||won)return;
-  if(e.target.tagName==='BUTTON')return;
+  if(!started||gameOver||won||fromTouch())return;
+  if(e.target.tagName==='BUTTON'||(e.target.closest&&e.target.closest('#touch,#prompt')))return;
   if(!locked&&!lockFailed){requestLock();return;}
   if(paused)return;
   if(e.button===0){if(dialog)advanceDialog();else punch();}
@@ -945,16 +1046,97 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('keyup',e=>{keys[e.code]=false;});
 
+// ================= TOUCH CONTROLS =================
+// left side: floating joystick · right side: drag to look · buttons on the right
+const tpad=$('touch'),joyEl=$('joy'),knobEl=$('knob');
+const tptrs=new Map();let joyId=null,joyCx=0,joyCy=0,dialogT=0;
+const JOY_R=55;
+function resetTouch(){tptrs.clear();joyId=null;touch.joy.x=touch.joy.y=0;joyEl.classList.remove('on');joyEl.style.left=joyEl.style.top='';knobEl.style.transform='';}
+const canAct=()=>started&&!paused&&!gameOver&&!won;
+tpad.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse')return;
+  e.preventDefault();lastTouchT=performance.now();
+  if(!canAct())return;
+  if(dialog){if(performance.now()-dialogT>250)advanceDialog();return;}
+  try{tpad.setPointerCapture(e.pointerId);}catch(_){}
+  if(joyId===null&&e.clientX<innerWidth*.42){
+    joyId=e.pointerId;joyCx=e.clientX;joyCy=e.clientY;
+    joyEl.style.left=joyCx+'px';joyEl.style.top=joyCy+'px';joyEl.classList.add('on');
+    tptrs.set(e.pointerId,{kind:'joy'});
+  }else tptrs.set(e.pointerId,{kind:'look',x:e.clientX,y:e.clientY});
+});
+tpad.addEventListener('pointermove',e=>{
+  const t=tptrs.get(e.pointerId);if(!t)return;
+  e.preventDefault();lastTouchT=performance.now();
+  if(t.kind==='joy'){
+    let dx=e.clientX-joyCx,dy=e.clientY-joyCy;const d=Math.hypot(dx,dy);
+    if(d>JOY_R){dx*=JOY_R/d;dy*=JOY_R/d;}
+    knobEl.style.transform=`translate(${dx}px,${dy}px)`;
+    const m=Math.min(d,JOY_R)/JOY_R;
+    // dead zone, then reach full speed a little before the rim
+    const s=m<.15?0:Math.min(1,(m-.15)/.7)/(m||1);
+    touch.joy.x=dx/JOY_R*s;touch.joy.y=dy/JOY_R*s;
+  }else if(canAct()){
+    const dx=e.clientX-t.x,dy=e.clientY-t.y;t.x=e.clientX;t.y=e.clientY;
+    camYaw-=dx*.0068;camPitch=clamp(camPitch+dy*.0052,-.95,1.25);
+  }
+});
+function tpEnd(e){const t=tptrs.get(e.pointerId);if(!t)return;tptrs.delete(e.pointerId);if(t.kind==='joy'){joyId=null;touch.joy.x=touch.joy.y=0;joyEl.classList.remove('on');joyEl.style.left=joyEl.style.top='';knobEl.style.transform='';}}
+tpad.addEventListener('pointerup',tpEnd);tpad.addEventListener('pointercancel',tpEnd);tpad.addEventListener('lostpointercapture',tpEnd);
+function tbtn(id,down,up){
+  const b=$(id);let held=false;
+  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();lastTouchT=performance.now();try{b.setPointerCapture(e.pointerId);}catch(_){}b.classList.add('on');if(id==='bPause'||canAct()){held=true;down();}});
+  const end=e=>{e.stopPropagation();b.classList.remove('on');if(held){held=false;if(up&&canAct())up();}};
+  b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);
+}
+tbtn('bJump',()=>{jumpPressed=true;});
+tbtn('bPunch',()=>{if(dialog)advanceDialog();else punch();});
+tbtn('bLift',rightDown,rightUp);
+tbtn('bCrouch',toggleCrouch);
+tbtn('bDrop',dropHeld);
+tbtn('bPause',pauseGame);
+$('prompt').addEventListener('pointerdown',e=>{if(!touchMode)return;e.preventDefault();e.stopPropagation();lastTouchT=performance.now();if(canAct()&&!dialog){interact();dialogT=performance.now();}});
+let tuiState='';
+function updateTouchUI(){
+  if(!touchMode)return;
+  const s=(dialog?1:0)+tk.state+(tk.target?1:0)+(player.crouch?1:0);if(s===tuiState)return;tuiState=s;
+  document.body.classList.toggle('dlg',!!dialog);
+  const lift=$('bLift');lift.classList.toggle('ready',!!tk.target||tk.state!=='idle');lift.querySelector('b').textContent=tk.state==='idle'?'LIFT':'THROW';
+  $('bDrop').classList.toggle('hidden',tk.state==='idle');
+  $('bCrouch').classList.toggle('ready',player.crouch);
+}
+const TOUCH_CONTROLS=`<div><span class="k">STICK</span> Move (left side of screen)</div>
+<div><span class="k">DRAG</span> Look around (right side)</div>
+<div><span class="k">JUMP</span> Jump</div>
+<div><span class="k">CROUCH</span> Crouch / crawl (vents!)</div>
+<div><span class="k">PUNCH</span> Punch</div>
+<div><span class="k">TAP</span> The yellow prompt to talk / read</div>
+<div><span class="k">LIFT</span> Lift metal with your mind</div>
+<div><span class="k">THROW</span> Hold to charge, release to throw</div>
+<div><span class="k">DROP</span> Drop lifted object</div>
+<div><span class="k">❚❚</span> Pause</div>`;
+function enableTouch(){
+  if(touchMode)return;touchMode=true;lockFailed=true;
+  document.body.classList.add('touch');
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));fitView();
+  sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
+  $('ctrls').innerHTML=TOUCH_CONTROLS;
+  $('pausetxt').textContent='Tap RESUME to get back to your shift.';
+  tuiState='';
+}
+if(TOUCH_START)enableTouch();
+addEventListener('touchstart',()=>enableTouch(),{once:true,passive:true});
+
 // ================= DIALOG / INTERACT =================
 let nearest=null;
 function updateInteract(){
   nearest=null;let bd=2.7;
   for(const it of interactables){const dx=it.pos.x-player.pos.x,dz=it.pos.z-player.pos.z,dy=it.pos.y-player.pos.y;if(Math.abs(dy)>1.6)continue;const d=Math.hypot(dx,dz);if(d<bd){bd=d;nearest=it;}}
   const pr=$('prompt');
-  if(nearest&&!dialog&&!player.dead){pr.innerHTML=`<kbd>F</kbd>${nearest.kind==='npc'?'Talk to':'Read'} ${nearest.name}`;pr.classList.remove('hidden');}else pr.classList.add('hidden');
+  if(nearest&&!dialog&&!player.dead){const h=`<kbd>${touchMode?'TAP':'F'}</kbd>${nearest.kind==='npc'?'💬 Talk to':'📋 Read'} ${nearest.name}`;if(pr.innerHTML!==h)pr.innerHTML=h;pr.classList.remove('hidden');}else pr.classList.add('hidden');
 }
 function interact(){if(!nearest)return;const lines=typeof nearest.lines==='function'?nearest.lines():nearest.lines;dialog={it:nearest,lines,i:0};showDialog();if(nearest.npc)nearest.npc.talkT=.01;}
-function showDialog(){const d=$('dialog');d.classList.remove('hidden');d.querySelector('.who').textContent=dialog.it.kind==='npc'?dialog.it.name:'📋 '+dialog.it.name;d.querySelector('.txt').textContent=dialog.lines[dialog.i];d.querySelector('.nx').textContent=dialog.i<dialog.lines.length-1?'[F] continue':'[F] close';if(dialog.it.kind==='npc')for(let k=0;k<4;k++)setTimeout(sfx.talk,k*70);else sfx.bleep();}
+function showDialog(){const d=$('dialog');d.classList.remove('hidden');d.querySelector('.who').textContent=dialog.it.kind==='npc'?dialog.it.name:'📋 '+dialog.it.name;d.querySelector('.txt').textContent=tt(dialog.lines[dialog.i]);const more=dialog.i<dialog.lines.length-1;d.querySelector('.nx').textContent=touchMode?(more?'Tap to continue ▸':'Tap to close ✕'):(more?'[F] continue':'[F] close');dialogT=performance.now();if(dialog.it.kind==='npc')for(let k=0;k<4;k++)setTimeout(sfx.talk,k*70);else sfx.bleep();}
 function advanceDialog(){if(!dialog)return;dialog.i++;if(dialog.i>=dialog.lines.length){const it=dialog.it;dialog=null;$('dialog').classList.add('hidden');if(it.npc)it.npc.talkT=0;if(it.onEnd)it.onEnd();return;}showDialog();}
 
 // ================= ACTIONS =================
@@ -1082,17 +1264,19 @@ function updatePlayer(dt){
   const p=player;if(p.dead)return;
   p.inv-=dt;p.knockT-=dt;p.punchCd-=dt;p.ladderCd-=dt;if(p.punchT>0)p.punchT-=dt;
   if(p.punchHit>0){p.punchHit-=dt;if(p.punchHit<=0)doPunchHit();}
-  let ix=0,iz=0;if(!dialog){if(keys.KeyW)iz+=1;if(keys.KeyS)iz-=1;if(keys.KeyD)ix+=1;if(keys.KeyA)ix-=1;}
+  let ix=0,iz=0;if(!dialog){if(keys.KeyW)iz+=1;if(keys.KeyS)iz-=1;if(keys.KeyD)ix+=1;if(keys.KeyA)ix-=1;ix+=touch.joy.x;iz-=touch.joy.y;}
   const sy=Math.sin(camYaw),cy=Math.cos(camYaw);
-  let mx=-sy*iz+cy*ix,mz=-cy*iz-sy*ix;const ml=Math.hypot(mx,mz);if(ml>0){mx/=ml;mz/=ml;}
+  // keys give full speed; the analog stick can walk slowly (only clamp above 1)
+  let mx=-sy*iz+cy*ix,mz=-cy*iz-sy*ix;const ml=Math.hypot(mx,mz);if(ml>1){mx/=ml;mz/=ml;}
+  const upK=keys.KeyW||touch.joy.y<-.4,downK=keys.KeyS||touch.joy.y>.4;
   let lad=null;
   if(!p.crouch&&p.ladderCd<=0)for(const l of ladders){if(p.pos.x+p.r>l.min.x&&p.pos.x-p.r<l.max.x&&p.pos.z+p.r>l.min.z&&p.pos.z-p.r<l.max.z&&p.pos.y<l.max.y&&p.pos.y+p.h>l.min.y){lad=l;break;}}
   let climbing=false;
-  if(lad){const atTop=p.pos.y>=lad.top-.05;if(p.onLadder||(!p.grounded&&!atTop)||(keys.KeyW&&!atTop&&!dialog)||(keys.KeyS&&p.pos.y>lad.min.y+.05&&!dialog))climbing=true;}
+  if(lad){const atTop=p.pos.y>=lad.top-.05;if(p.onLadder||(!p.grounded&&!atTop)||(upK&&!atTop&&!dialog)||(downK&&p.pos.y>lad.min.y+.05&&!dialog))climbing=true;}
   p.onLadder=climbing;
   const speed=p.crouch?2.4:5.8;
   if(climbing){
-    p.vel.y=((keys.KeyW?1:0)-(keys.KeyS?1:0))*3.6*(dialog?0:1);
+    p.vel.y=((upK?1:0)-(downK?1:0))*3.6*(dialog?0:1);
     const k=1-Math.exp(-10*dt);p.vel.x=lerp(p.vel.x,mx*1.6,k);p.vel.z=lerp(p.vel.z,mz*1.6,k);
     p.facing=Math.atan2(-lad.normal.x,-lad.normal.z);
   }else{
@@ -1400,12 +1584,13 @@ function updateCamera(dt){
 // ================= HINTS =================
 function updateHint(){
   let h='';const p=player;
-  if(p.dead||dialog)h='';
-  else if(tk.state==='holding')h='HOLD RIGHT-CLICK to charge · release to throw · Q to drop';
+  const T=touchMode;
+  if(p.dead||dialog){}
+  else if(tk.state==='holding')h=T?'HOLD THROW to charge · release to throw · DROP to let go':'HOLD RIGHT-CLICK to charge · release to throw · Q to drop';
   else if(tk.state==='charging')h=tk.charge>=1?'⚡ MAX POWER — RELEASE! ⚡':'Charging… '+Math.round(tk.charge*100)+'%';
-  else if(p.onLadder)h='W / S to climb · SPACE to jump off';
-  else if(tk.target)h='RIGHT-CLICK to lift the '+PROPNAME[tk.target.type];
-  else{for(const v of ventMouths){if(Math.abs(v.y-p.pos.y)<1&&Math.hypot(v.x-p.pos.x,v.z-p.pos.z)<2.3){h=p.crouch?'Crawl in! (C to stand up later)':'Press C to crouch and crawl into the vent';break;}}}
+  else if(p.onLadder)h=T?'Stick up / down to climb · JUMP to jump off':'W / S to climb · SPACE to jump off';
+  else if(tk.target)h=(T?'Tap LIFT to lift the ':'RIGHT-CLICK to lift the ')+PROPNAME[tk.target.type];
+  else{for(const v of ventMouths){if(Math.abs(v.y-p.pos.y)<1&&Math.hypot(v.x-p.pos.x,v.z-p.pos.z)<2.3){h=p.crouch?(T?'Crawl in! (tap CROUCH to stand up later)':'Crawl in! (C to stand up later)'):(T?'Tap CROUCH to crouch and crawl into the vent':'Press C to crouch and crawl into the vent');break;}}}
   const el=$('hint');if(el.textContent!==h)el.textContent=h;
 }
 
@@ -1429,7 +1614,7 @@ function tick(dt){
     updateMachines(dt);
     updatePlayer(dt);
     if(!dialog){updateProps(dt);updateEnemies(dt);separate();updateProjectiles(dt);}
-    updatePickups(dt);updateSteam(dt);updateNPCs(dt);updateInteract();updateHUD();updateHint();
+    updatePickups(dt);updateSteam(dt);updateNPCs(dt);updateInteract();updateHUD();updateHint();updateTouchUI();
   }else if(!started){time+=dt;updateMachines(dt);updateSteam(dt);}
   updatePool(smokePool,active||!started?dt:0);updatePool(sparkPool,active||!started?dt:0);updateDebris(active?dt:0);updateRings(active?dt:0);
   updateCamera(dt);
@@ -1440,7 +1625,7 @@ function tick(dt){
 }
 for(const e of enemies)animateEnemy(e,0);
 requestAnimationFrame(loop);
-window.__game={player,enemies,props,pickups,tk,colliders,get camYaw(){return camYaw;},set camYaw(v){camYaw=v;},get camPitch(){return camPitch;},set camPitch(v){camPitch=v;},keys,start:()=>$('play').onclick(),step:(n,dt=1/60)=>{for(let i=0;i<n;i++)tick(dt);},state:()=>({paused,locked,lockFailed,started,dialog:!!dialog,alive:aliveCount(),time}),setLockFailed:()=>{lockFailed=true;paused=false;},projectiles,punch,rightDown,rightUp,toggleCrouch,interact,advanceDialog,elev,crushers,steams};
+window.__game={player,enemies,props,pickups,tk,colliders,get camYaw(){return camYaw;},set camYaw(v){camYaw=v;},get camPitch(){return camPitch;},set camPitch(v){camPitch=v;},keys,start:()=>$('play').onclick(),step:(n,dt=1/60)=>{for(let i=0;i<n;i++)tick(dt);},state:()=>({paused,locked,lockFailed,started,dialog:!!dialog,alive:aliveCount(),time}),setLockFailed:()=>{lockFailed=true;paused=false;$('pause').classList.add('hidden');},touch,enableTouch,get touchMode(){return touchMode;},projectiles,punch,rightDown,rightUp,toggleCrouch,interact,advanceDialog,elev,crushers,steams};
 </script>
 </body>
 </html>
