@@ -1093,6 +1093,12 @@ function goToRegion(id,o={}){const to=regions[id];if(!to){console.warn('no regio
   setTimeout(()=>{doSwitch();setTimeout(()=>{fade(false,o.ms||700);regionLock=false;if(to.name&&!o.quiet)toast(to.name,'gold');},o.hold||450);},o.ms||700);}
 // the factory is the tutorial region (its objects are collected at the end of the script)
 defineRegion({id:'tutorial',name:'Boltworks Factory — Tutorial',origin:new V3(0,0,0),spawn:new V3(0,0,22.5),facing:Math.PI});
+// Level 1 hub and the Level 2 realm. Their content lives in levels/*.js, missions/*.js and challenges/*.js;
+// those modules add meshes to regions.<id>.root and fill in env/objective/onEnter etc.
+defineRegion({id:'afterlight',name:'Level 1 — Afterlight',origin:new V3(600,0,0),spawn:new V3(600,0,8),facing:Math.PI,root:new THREE.Group(),killY:-20,
+  env:{background:new THREE.Color(0x120c2a),fog:{color:0x120c2a,near:40,far:190},hemi:{sky:0xb9a8ff,ground:0x2a1838,intensity:.8},sun:{color:0xffe2c0,intensity:1.4,offset:new V3(30,60,20)},exposure:1.1}});
+defineRegion({id:'clockrealm',name:'Level 2 — The Clockwork Rift',origin:new V3(1200,0,0),spawn:new V3(1200,0,30),facing:Math.PI,root:new THREE.Group(),killY:-20,
+  env:{background:new THREE.Color(0x1a1206),fog:{color:0x1a1206,near:30,far:160},hemi:{sky:0xffd890,ground:0x2a1a08,intensity:.8},sun:{color:0xffd8a0,intensity:1.5,offset:new V3(25,55,15)},exposure:1.05}});
 
 // ================= PLAYER STATE =================
 const player={pos:new V3(0,0,22.5),vel:new V3(),ext:new V3(),r:.3,h:1.3,hp:100,maxHp:100,bolts:0,chips:0,grounded:false,wasGrounded:false,groundCol:null,solidProps:true,canStep:true,bounce:0,crouch:false,onLadder:false,ladderCd:0,inv:0,knockT:0,punchCd:0,punchT:0,punchArm:0,punchHit:-1,coyote:0,facing:Math.PI,dead:false,checkpoint:new V3(0,0,22.5),walk:0,blink:2};
