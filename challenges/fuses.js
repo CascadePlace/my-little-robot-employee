@@ -143,7 +143,7 @@ function respawn(f,why){
 const inRack=(x,z)=>x>-31.6&&x<-23.4&&z>-8.1&&z<8.1;
 function unreachable(p){
   const y=p.pos.y;if(y<3.2)return false;if(Math.abs(y-6)<.5||Math.abs(y-12)<.5)return false;
-  if(inRack(p.pos.x,p.pos.z)&&y<4.2)return false;if(p.groundCol&&p.groundCol.prop)return false;return true;
+  if(inRack(p.pos.x,p.pos.z)&&y<4.6)return false; // rack top (the fuse's own pedestal is at 4.25)if(p.groundCol&&p.groundCol.prop)return false;return true;
 }
 
 // ---------- installing ----------
