@@ -71,8 +71,8 @@ box(RX1,RY,RZ1-.06,RX2,RY+.16,RZ1,M.yellow);box(RX1-.06,RY,RZ1,RX1,RY+.16,RZ2,M.
 for(const x of [RX1+.1,RX2-.1])box(x-.05,Y,RZ1+.05,x+.05,RY-.15,RZ1+.15,M.dark,{collide:false});
 const slots=[6.6,7.33,8.06,8.75].map(x=>new V3(x,RY+.02,-20.48));
 // balls
-PROPNAME.ball='scrap basketball';
-const balls=slots.map(s=>{const p=addProp('scrap',s.x,s.y,s.z);p.type='ball';p.r=.3;p.h=.6;
+PROPNAME.hoopball='scrap basketball';
+const balls=slots.map(s=>{const p=addProp('scrap',s.x,s.y,s.z);p.type='hoopball';p.r=.3;p.h=.6;
   const bm=mat({map:ballTex,color:0xffffff,roughness:.5,metalness:.45});p.obj.geometry=ballGeo;p.obj.material=bm;p.mats=[bm];p.home.copy(s);p.slot=s;
   p.prevY=s.y+.3;p.prevX=s.x;p.prevZ=s.z;p.live=false;p.lostT=0;return p;});
 
