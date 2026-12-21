@@ -1588,14 +1588,14 @@ function separate(){
 // ladders, ducts or the lift) and walks with its own simple 2D navigation that only
 // knows about big geometry; props in its way get kicked aside.
 const BS=2.65; // scale vs. a regular Mechabot (2.85 m tall -> ~7.5 m)
-const BOSS_LAND=new V3(8,0,18); // under the z=18 skylight, open middle of the ground floor
+const BOSS_LAND=new V3(14.5,0,18); // under the z=18 skylight, open floor between the bowling lane and the furnace (clear of NPCs)
 const BOSS_BOUNDS={x1:-15.5,x2:23,z1:-9.3,z2:29.2}; // centre limits: F2 overhang z<-12, F3 deck x<-18, walls
 // big obstacles [x1,z1,x2,z2]: press machine, conveyor + crushers, furnace, freight lift, stash-room duct
 const BOSS_BLOCKS=[[-6,4,6,10],[-16.5,-7.2,8.5,-2.8],[20,21,32,32],[9.4,-12,14.6,-7.6],[-20,24.1,-11.8,25.9]];
 const BOSS_PUNCH=['CLANG! That just tickled its toenail. Throw metal at it! (Right-click)','BONK. The giant Mechabot didn\'t even notice. Lift and THROW metal!','Ow! Punching a 7-metre robot? Bold. Try a fully charged throw instead.','CLONK! Its ankle is harder than your fist. Right-click to lift metal!'];
 const bossE=makeMechabot(BOSS_LAND.x,0,BOSS_LAND.z);
 bossE.g.scale.setScalar(BS);bossE.g.visible=false;if(bossE.mGlow)bossE.mGlow.scale.setScalar(1.6);
-Object.assign(bossE,{boss:true,dormant:true,r:2.5,h:2.85*BS,hp:20,maxHp:20,speed:3,range:2.7*BS,attackCd:2,shootCd:3,quakeCd:9,phase:'hidden',pt:0,rage:false,wp:null,wpT:0,stuckT:0,lastP:new V3(),burst:0,burstT:0,dieT:0,boomT:0,facing:Math.PI});
+Object.assign(bossE,{boss:true,dormant:true,r:2.5,h:2.85*BS,hp:20,maxHp:20,speed:4.2,range:2.7*BS,attackCd:2,shootCd:3,quakeCd:9,phase:'hidden',pt:0,rage:false,wp:null,wpT:0,stuckT:0,lastP:new V3(),burst:0,burstT:0,dieT:0,boomT:0,facing:Math.PI});
 BOSS.ent=bossE;
 // floor rings: slam telegraph, travelling shockwaves, falling-object markers
 const ringGeo=new THREE.RingGeometry(.9,1,64).rotateX(-Math.PI/2),markGeo=new THREE.RingGeometry(.45,.75,24).rotateX(-Math.PI/2),discGeo=new THREE.CircleGeometry(1,40).rotateX(-Math.PI/2);
@@ -1682,6 +1682,8 @@ function fireBossShell(e){
 }
 let summonBossImpl=function(){
   const e=bossE;if(e.phase!=='hidden')return;e.phase='alarm';e.pt=0;bossAlarmT=0;
+  if(window.MLRE&&MLRE.bowling)BOSS_BLOCKS.push([19.3,10.8,24.8,15.2]); // the bowling pit's backstop + side walls
+  for(const n of npcs){const p=n.g.position;if(p.y<1&&bossIn(p.x,p.z,3))BOSS_BLOCKS.push([p.x-.6,p.z-.6,p.x+.6,p.z+.6]);} // walk round the ground-floor crew, not through them
   $('bossbanner').classList.remove('hidden');$('bossbsub').textContent=tt(player.pos.y>3?'Get down to the GROUND FLOOR — it\'s landing in the middle!':'Get clear of the middle of the ground floor!');
   toast('WARNING: GIANT MECHABOT INCOMING — get to the ground floor!','warn');
 };
@@ -1783,7 +1785,7 @@ function updateBossArrow(e){
 }
 function bossFight(e,dt){
   const pp=player.pos;e.flash-=dt;e.attackCd-=dt;e.los-=dt;e.stun-=dt;e.shootCd-=dt;e.quakeCd-=dt;if(e.tauntCd)e.tauntCd-=dt;
-  if(!e.rage&&e.hp<=e.maxHp/2){e.rage=true;e.speed=3.6;toast('The giant Mechabot is FURIOUS! Its cannon fires twice now!','warn');tone(50,1.2,'sawtooth',.14,25);}
+  if(!e.rage&&e.hp<=e.maxHp/2){e.rage=true;e.speed=4.8;toast('The giant Mechabot is FURIOUS! Its cannon fires twice now!','warn');tone(50,1.2,'sawtooth',.14,25);}
   const tx=pp.x-e.pos.x,tz=pp.z-e.pos.z,dist=Math.hypot(tx,tz),dy=pp.y-e.pos.y;
   const onGround=!player.dead&&pp.y<1.6;
   if(e.los<=0){e.los=.25+Math.random()*.1;e.canSee=false;
