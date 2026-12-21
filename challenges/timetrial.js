@@ -57,6 +57,8 @@ const marker=new THREE.Mesh(new THREE.ConeGeometry(.35,.7,4),arrowMat);marker.ro
 const compass=new THREE.Mesh(arrowGeo,arrowMat);compass.scale.setScalar(.7);compass.visible=false;scene.add(compass);
 
 // ---- start pad + sign ----
+// the crate that stood half on the pad moves a little east (relocated, not deleted)
+for(const q of G.props){if(Math.abs(q.pos.x+3)<.1&&Math.abs(q.pos.z-14)<.1&&q.pos.y<.5){q.pos.set(-1.4,0,13.2);q.home.copy(q.pos);q.obj.position.set(q.pos.x,q.h/2,q.pos.z);q.box.min.set(q.pos.x-q.r,0,q.pos.z-q.r);q.box.max.set(q.pos.x+q.r,q.h,q.pos.z+q.r);}}
 const padMat=new THREE.MeshStandardMaterial({color:0x1a3a2a,emissive:0x33ff88,emissiveIntensity:1.2,roughness:.5});
 const pad=new THREE.Mesh(new THREE.CylinderGeometry(PAD.r,PAD.r+.08,.06,28),padMat);pad.position.set(PAD.x,.03,PAD.z);scene.add(pad);
 {const rimGeo=new THREE.TorusGeometry(PAD.r+.05,.05,6,32);const rim=new THREE.Mesh(rimGeo,G.M.hazard||G.M.yellow);rim.rotation.x=Math.PI/2;rim.position.set(PAD.x,.06,PAD.z);scene.add(rim);}
@@ -131,7 +133,8 @@ G.onTick(dt=>{
   const p=player,time=G.time;
   // pad
   const dxp=p.pos.x-PAD.x,dzp=p.pos.z-PAD.z,onPad=dxp*dxp+dzp*dzp<PAD.r*PAD.r&&p.pos.y<.6&&!p.dead;
-  if(!onPad)padLock=false;else if(!run&&!padLock)startRun();
+  const bossOn=G.BOSS.summoned&&!G.BOSS.defeated; // no surprise time trials while kiting the giant Mechabot
+  if(!onPad)padLock=false;else if(!run&&!padLock&&!bossOn)startRun();
   padGlow.material.opacity=run?0:.35+Math.sin(time*4)*.15;
   // fireworks
   for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t-=dt;if(f.t<=0){_c.set(f.x,f.y,f.z);G.sparks(_c,30,f.col,8);G.sparks(_c,12,0xffffff,4);G.tone(G.rand(700,1300),.25,'triangle',.05);fx.splice(i,1);}}
