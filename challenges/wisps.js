@@ -1,5 +1,5 @@
 // ================= SIDE MISSION (Afterlight): WISP WRANGLER — Wisp Hollow =================
-// Zone x 495..525, z -20..10 (entrance on the east side, facing the plaza). Old Lamplighter Lumen's
+// Zone x 495..525, z -20..10 (entrance on the east side, facing the plaza). Old Lamplighter Lux's
 // eight wisps (shy little spirit lights) escaped from the Hollow Lantern in the middle of the glade.
 // Wisps flee from Boltley, but they LOVE metal: lift the brass lantern (right-click) and stand still
 // (or sneak with C) near a wisp and it drifts into the lantern. The lantern holds 3 wisps; carry it to
@@ -48,7 +48,7 @@ rb(507.15,.75,-5.85,508.85,2.6,-4.15,null);
 const hlGlow=add(glow(0xffd890,2.2,.15));hlGlow.position.set(508,1.7,-5);
 const hlCore=add(new THREE.Mesh(new THREE.SphereGeometry(.3,12,8),new THREE.MeshBasicMaterial({color:0xffe6a8})));hlCore.position.set(508,1.7,-5);hlCore.visible=false;
 function coreSize(n){hlCore.visible=n>0;hlCore.scale.setScalar(.5+n*.12);}
-sign(519.5,0,-9,Math.PI/2,'WISP HOLLOW',['WISP HOLLOW — home of the Hollow Lantern. Currently: hollow.','Eight shy wisps escaped! They run from robots... but they LOVE shiny metal.','Lift the brass lantern (right-click), then STAND STILL (or sneak with C) near a wisp. It will float right in.','Carry the lantern to the Hollow Lantern in the middle to bring them home. Ask Old Lamplighter Lumen for help.'],'#1f3a5a');
+sign(519.5,0,-9,Math.PI/2,'WISP HOLLOW',['WISP HOLLOW — home of the Hollow Lantern. Currently: hollow.','Eight shy wisps escaped! They run from robots... but they LOVE shiny metal.','Lift the brass lantern (right-click), then STAND STILL (or sneak with C) near a wisp. It will float right in.','Carry the lantern to the Hollow Lantern in the middle to bring them home. Ask Old Lamplighter Lux for help.'],'#1f3a5a');
 
 // ---------- glade decor: trees, flowers, mist ----------
 const TREES=[{x:500,z:-9,nest:new V3(502.6,6.0,-9.4)},{x:514,z:-12,nest:new V3(511.4,6.0,-11.6)}];
@@ -87,8 +87,8 @@ const order=[0,1,2,3,4,5].sort(()=>Math.random()-.5),hideIn=order.slice(0,3);
 const crates=[];
 for(const [x,z] of [[504,-6.8],[503.8,-12.2],[501.5,-14.5],[512.5,-8.5],[514,-8],[510.5,-14.2]]){const p=G.addProp('crate',x,0,z);root.add(p.obj);p.mats[0].color.setHex(0xa8c8ff);crates.push(p);}
 
-// ---------- Old Lamplighter Lumen + the brass lantern on its hook ----------
-const LUMEN=makeHuman(519,0,-1.5,Math.PI/2,{name:'Old Lamplighter Lumen',skin:0xd8b89a,shirt:0x3a4a7a,pants:0x2a2a40,hat:0x1a1a2a,mustache:true,lines:()=>lumenLines(),onEnd:()=>{if(c.state==='todo'){c.start();prog();}}});
+// ---------- Old Lamplighter Lux + the brass lantern on its hook ----------
+const LUMEN=makeHuman(519,0,-1.5,Math.PI/2,{name:'Old Lamplighter Lux',skin:0xd8b89a,shirt:0x3a4a7a,pants:0x2a2a40,hat:0x1a1a2a,mustache:true,lines:()=>lumenLines(),onEnd:()=>{if(c.state==='todo'){c.start();prog();}}});
 root.add(LUMEN.g);
 const HOOK=new V3(517.8,0,-4.6);
 rb(518.6,0,-4.75,518.8,2.4,-4.45,brassM);rb(517.9,2.3,-4.65,518.8,2.4,-4.55,brassM,{collide:false});
@@ -129,7 +129,7 @@ function lanternCenter(o){return o.set(lantern.pos.x,lantern.pos.y+lantern.h/2,l
 
 function lumenLines(){
   if(c.state==='done')return["Ahh, listen to them hum. The Hollow Lantern hasn't glowed like that in a hundred years.","You've got a gentle touch for a robot, Boltley. Gentle, and magnetic. Come back any evening."];
-  if(c.state==='todo')return["Oh! A little metal visitor. Evening! I'm Old Lamplighter Lumen. I keep the Hollow Lantern lit.",
+  if(c.state==='todo')return["Oh! A little metal visitor. Evening! I'm Old Lamplighter Lux. I keep the Hollow Lantern lit.",
     "Well... I DID. All eight of my wisps got spooked and flew off. The Hollow Lantern's gone cold.",
     "Wisps are shy. Run at one and — zip! — it's gone. But they adore shiny metal.",
     "So lift my brass lantern off its hook with your mind (right-click). Then get near a wisp and STAND STILL — or sneak with C. It'll float right in.",
@@ -191,7 +191,7 @@ function updateWisp(w,dt,t,held,lc,pspeed){
     let wantX=0,wantZ=0;
     if(pd<5&&(!held||pspeed>=SPOOK||w.spook>0||full)){ // flee from Boltley
       const k=6/Math.max(pd,.05);wantX=pdx*k;wantZ=pdz*k;
-      if(!metWisp&&pd<3.5){metWisp=true;giggle();toast(held?'Easy... wisps get scared if you rush. Stand still!':'Zip! Wisps run from robots — lift the brass lantern by Lumen first.','');}
+      if(!metWisp&&pd<3.5){metWisp=true;giggle();toast(held?'Easy... wisps get scared if you rush. Stand still!':'Zip! Wisps run from robots — lift the brass lantern by Lux first.','');}
       else if(Math.random()<dt*.6)giggle();
       // slide along the edges when cornered
       const nx=w.pos.x+wantX*.5,nz=w.pos.z+wantZ*.5;
