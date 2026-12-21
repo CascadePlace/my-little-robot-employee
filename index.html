@@ -44,6 +44,21 @@ canvas{display:block}
 .toast.warn{color:#ff9a7a;border:2px solid #ff7050}
 .toast.good{color:#8dffa6;border:2px solid #3ed070}
 @keyframes tin{from{transform:translateY(-10px);opacity:0}}
+#bossbar{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);width:min(560px,50vw);text-align:center;text-shadow:0 2px 3px #000}
+#bossbar .bn{font-weight:bold;font-size:15px;letter-spacing:3px;color:#ffb0a0;margin-bottom:4px}
+#bossbar .bb{height:16px;background:rgba(0,0,0,.6);border:2px solid #ff6a4a;border-radius:8px;overflow:hidden;box-shadow:0 0 12px rgba(255,60,30,.45)}
+#bossfill{height:100%;width:100%;background:linear-gradient(#ff8a5a,#d8261a);transition:width .25s}
+#bossbar.rage .bb{animation:rage .5s infinite alternate}
+@keyframes rage{to{box-shadow:0 0 22px rgba(255,40,10,.95)}}
+#bossbanner{position:absolute;left:50%;top:30%;transform:translateX(-50%);text-align:center;font-weight:900;color:#ff5a3a;font-size:34px;letter-spacing:4px;text-shadow:0 3px 0 #5a0d04,0 0 18px rgba(255,40,10,.8);animation:blink .7s infinite;white-space:nowrap}
+#bossbanner span{display:block;font-size:44px;color:#ffd34d;text-shadow:0 4px 0 #7a4a00,0 0 18px rgba(255,120,10,.7)}
+#bossbanner small{display:block;font-size:20px;letter-spacing:1px;color:#fff;margin-top:6px}
+@keyframes blink{50%{opacity:.55}}
+#bossarrow{position:absolute;left:0;top:0;width:0;height:0;font-weight:bold;color:#ff7050;text-shadow:0 2px 3px #000}
+#bossarrow i{position:absolute;left:-14px;top:-18px;font-style:normal;font-size:30px;line-height:36px;width:28px;text-align:center}
+#bossarrow span{position:absolute;left:-60px;top:20px;width:120px;text-align:center;font-size:13px}
+#alarm{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(255,0,0,0) 35%,rgba(255,20,0,.55));opacity:0}
+body.touch #bossbar{width:36vw;bottom:calc(16px + env(safe-area-inset-bottom))}
 #dialog{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);width:min(760px,92vw);background:rgba(12,16,24,.92);border:3px solid #ffd34d;border-radius:14px;padding:16px 22px 14px;box-shadow:0 8px 30px rgba(0,0,0,.6)}
 #dialog .who{font-size:15px;font-weight:bold;color:#ffd34d;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
 #dialog .txt{font-size:20px;line-height:1.4;min-height:56px}
@@ -105,6 +120,8 @@ body.dlg .tb,body.dlg #joy{display:none}
   #prompt{font-size:14px;padding:6px 12px}
   #hint{font-size:12.5px;top:calc(50% + 36px)}
   #toasts{top:14%}
+  #bossbanner{font-size:20px}#bossbanner span{font-size:26px}#bossbanner small{font-size:13px}
+  #bossbar .bn{font-size:12px}#bossbar .bb{height:11px}
   .toast{font-size:13.5px;padding:5px 12px}
   #dialog{padding:10px 14px 8px;border-radius:10px;border-width:2px}
   #dialog .who{font-size:12px;margin-bottom:3px}
@@ -150,9 +167,13 @@ body.dlg .tb,body.dlg #joy{display:none}
   <div id="hint"></div>
   <div id="prompt" class="hidden"></div>
   <div id="toasts"></div>
+  <div id="bossbar" class="hidden"><div class="bn">GIANT MECHABOT</div><div class="bb"><div id="bossfill"></div></div></div>
+  <div id="bossbanner" class="hidden">⚠ WARNING ⚠<span>GIANT MECHABOT INCOMING</span><small id="bossbsub">Get to the ground floor!</small></div>
+  <div id="bossarrow" class="hidden"><i>▲</i><span>GIANT MECHABOT</span></div>
   <div id="dialog" class="hidden"><div class="who"></div><div class="txt"></div><div class="nx">[F] continue</div></div>
 </div>
 <div id="hurt"></div>
+<div id="alarm"></div>
 <div id="touch">
   <div id="joy"><div id="knob"></div></div>
   <div class="tb" id="bPause" role="button" aria-label="Pause">❚❚</div>
@@ -180,7 +201,7 @@ body.dlg .tb,body.dlg #joy{display:none}
       <div><span class="k">Q</span> Drop lifted object</div>
       <div><span class="k">ESC</span> Pause</div>
     </div>
-    <div class="sub">Punches only work on small Scrapbots. Big Mechabots must be hit with thrown metal.</div>
+    <div class="sub">Punches only work on small Scrapbots. The giant Mechabot must be hit with thrown metal.</div>
   </div>
 </div>
 <div id="pause" class="overlay hidden"><div class="card"><div class="logo"><span>PAUSED</span></div><p class="tag" id="pausetxt">Click to resume your shift.</p><button class="big" id="resume">RESUME ▸</button></div></div>
@@ -234,7 +255,7 @@ fitView();
 addEventListener('resize',fitView);
 addEventListener('orientationchange',()=>setTimeout(fitView,250));
 
-scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x4a3a2a, 0.55));
+const hemi=new THREE.HemisphereLight(0xcfe0ff, 0x4a3a2a, 0.55);scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0dd, 1.9);
 sun.position.set(22,45,12);
 sun.castShadow = true;
@@ -320,6 +341,8 @@ function rayBox(o,d,b,maxT){
   return tmin;
 }
 function raycastWorld(o,d,maxT){let best=maxT;for(const c of colliders){if(c.noRay)continue;const t=rayBox(o,d,c,best);if(t<best)best=t;}return best;}
+// the giant boss sees and shoots between railing bars (railings are thin bars visually)
+function raycastBoss(o,d,maxT){let best=maxT;for(const c of colliders){if(c.noRay||c.rail)continue;const t=rayBox(o,d,c,best);if(t<best)best=t;}return best;}
 function groundBelow(x,y,z){let best=-100;for(const c of colliders){if(x>c.min.x&&x<c.max.x&&z>c.min.z&&z<c.max.z&&c.max.y<=y+.15&&c.max.y>best)best=c.max.y;}return best;}
 
 const STEP=.45, EPS=.002, GRAV=24, JUMP=8.6;
@@ -443,9 +466,9 @@ function gearGeo(r,teeth,depth){const s=new THREE.Shape();const n=teeth*4;for(le
 
 function railing(x1,z1,x2,z2,y,height=1.05){
   const alongX=Math.abs(z2-z1)<.01;
-  if(alongX){box(x1,y,z1-.07,x2,y+height,z1+.07,null);box(x1,y+height-.08,z1-.05,x2,y+height,z1+.05,M.yellow,{collide:false,cast:false,tile:1});box(x1,y+.5,z1-.03,x2,y+.56,z1+.03,M.yellow,{collide:false,cast:false});
+  if(alongX){box(x1,y,z1-.07,x2,y+height,z1+.07,null).col.rail=true;box(x1,y+height-.08,z1-.05,x2,y+height,z1+.05,M.yellow,{collide:false,cast:false,tile:1});box(x1,y+.5,z1-.03,x2,y+.56,z1+.03,M.yellow,{collide:false,cast:false});
     const n=Math.max(1,Math.round((x2-x1)/2));for(let i=0;i<=n;i++){const x=lerp(x1+.04,x2-.04,i/n);box(x-.04,y,z1-.04,x+.04,y+height,z1+.04,M.yellow,{collide:false,cast:false});}}
-  else{box(x1-.07,y,z1,x1+.07,y+height,z2,null);box(x1-.05,y+height-.08,z1,x1+.05,y+height,z2,M.yellow,{collide:false,cast:false,tile:1});box(x1-.03,y+.5,z1,x1+.03,y+.56,z2,M.yellow,{collide:false,cast:false});
+  else{box(x1-.07,y,z1,x1+.07,y+height,z2,null).col.rail=true;box(x1-.05,y+height-.08,z1,x1+.05,y+height,z2,M.yellow,{collide:false,cast:false,tile:1});box(x1-.03,y+.5,z1,x1+.03,y+.56,z2,M.yellow,{collide:false,cast:false});
     const n=Math.max(1,Math.round((z2-z1)/2));for(let i=0;i<=n;i++){const z=lerp(z1+.04,z2-.04,i/n);box(x1-.04,y,z-.04,x1+.04,y+height,z+.04,M.yellow,{collide:false,cast:false});}}
 }
 // ladder on a face at z=zFace, climber on side dir (+1/-1)
@@ -661,7 +684,7 @@ makeSign(-10.6,0,23,0,'MAINTENANCE DUCT',['MAINTENANCE DUCT — Authorized small
 makeSign(7.6,0,11.2,0,'PRESS LINE 2 DUCT',['This duct runs straight through the press machine.','Crouch (C) and crawl through. Rumor says someone dropped something shiny inside.']);
 makeSign(-26.4,0,-10.6,0,'LADDER TO FLOOR 2',['Walk into the ladder and hold W to climb, S to climb down.','Press SPACE to jump off.']);
 makeSign(-23.4,0,11.4,0,'LADDER TO FLOOR 3',['A long climb straight up to the Management deck.','Hold W to climb.']);
-makeSign(24.6,0,1.2,0,'STAIRS TO FLOOR 2',['Assembly Deck — Floor 2.','Watch out for the big Mechabot near the conveyor line up there.']);
+makeSign(24.6,0,1.2,0,'STAIRS TO FLOOR 2',['Assembly Deck — Floor 2.','Scrapbots on the loose up there — and mind the steam valves.']);
 makeSign(-17.4,0,-2.4,0,'DANGER: CRUSHERS!',['PRESS LINE 3 — KEEP LIMBS CLEAR OF CRUSHERS!','Rogue bots caught under a press get flattened... just saying.'],'#7a1d10');
 makeSign(-10.4,0,16.3,0,'DANGER: STEAM',['Pressurized steam vents blast every few seconds.','Watch for the sputter, then dash past.'],'#7a1d10');
 makeSign(15.6,0,-6.9,0,'FREIGHT LIFT',['Freight lift to Floor 2. Runs automatically — just stand on the platform and wait.']);
@@ -700,7 +723,8 @@ makeHuman(3,0,19.6,0,{name:'Rivet Rick',skin:0xe0b48a,shirt:0x3b6fb6,pants:0x264
   "Hey there, new hire! You must be Boltley — the little robot employee everyone's talking about.",
   "Bad timing, kiddo. The work-bots went haywire this morning and they're smashing up the whole factory.",
   "Those small rusty Scrapbots? Walk up and LEFT-CLICK to punch 'em. Three good whacks and they pop.",
-  "But the big Mechabots... punching those is like slapping a battleship. You'll just hurt your knuckles.",
+  "Word is there's something MUCH bigger behind all this. Once every Scrapbot is scrapped and the crew's jobs are done, I bet it shows itself.",
+  "If it's a Mechabot, don't bother punching — that's like slapping a battleship. You'll just hurt your knuckles.",
   "Use that magnet-brain of yours! RIGHT-CLICK to lift a metal crate or barrel, then HOLD RIGHT-CLICK to charge and LET GO to throw.",
   "Grab nuts and bolts as you go — golden microchips are worth 20 bolts each. Water bottles cool your circuits and restore power.",
   "Manager Gearhart's office is way up on Floor 3. Stairs are on the east side. Good luck out there!"]});
@@ -711,9 +735,10 @@ makeHuman(-8.5,0,21,Math.PI/2,{name:'Janitor Sal',skin:0x8d5a3b,shirt:0x6e7f45,p
   "And there's another duct straight through the middle of the press machine. Shortcut AND treasure. You didn't hear it from me."]});
 makeHuman(-8,6,-14.6,Math.PI*.8,{name:'Engineer Priya',skin:0xc68e5e,shirt:0xd8d8d8,pants:0x3a3a48,hat:0x2d9be0,lines:[
   "Boltley! Welcome to the Assembly Deck. Careful — the steam valves up here burst every few seconds.",
-  "There's a Mechabot stomping around by the conveyor. Its slam attack makes a shockwave — JUMP over it!",
+  "My sensors say a GIANT Mechabot is behind this whole robot rebellion. It's hiding until the factory's Scrapbots and challenges are all dealt with.",
+  "When it shows up, it'll be too big for the stairs, so it'll stomp around the ground floor. Its slam makes a shockwave — JUMP over it!",
   "Up close it swings a chainsaw, and from far away it fires its cannon. Keep moving, or hold a lifted crate in front of you as a shield!",
-  "Hit it with a fully charged throw. The longer you hold right-click, the harder it hits.",
+  "Lift metal with right-click, HOLD to charge, and LET GO to throw. Fully charged throws hit hardest. Punching it won't do a thing.",
   "The control room on this floor got welded shut, but there's a duct on the east side you could crawl through.",
   "Stairs to Floor 3 are just over there. Manager Gearhart is waiting."]});
 makeHuman(-29.4,12,-2,Math.PI/2,{name:'Manager Gearhart',skin:0xf0c8a8,shirt:0x2a2f3a,pants:0x1e222a,hat:0xffffff,tie:true,
@@ -1201,7 +1226,7 @@ function doPunchHit(){
   for(const e of enemies){if(e.dead||e.dormant)continue;const tx=e.pos.x-ox,tz=e.pos.z-oz,d=Math.hypot(tx,tz);if(d>1.05+e.r)continue;if(d>.01&&(tx*fx+tz*fz)/d<.3)continue;const ty=(e.pos.y+e.h/2)-oy;if(Math.abs(ty)>e.h/2+.6)continue;
     hit=true;const hp=_v.set(e.pos.x-fx*e.r,oy,e.pos.z-fz*e.r);
     if(e.type==='mecha'){sparks(hp,18,0xffe080,7);sfx.clang(1);e.flash=.08;player.vel.x=-fx*7;player.vel.z=-fz*7;player.knockT=.2;shake=.25;
-      if(e.tauntCd<=0){toast('CLANG! Too tough to punch — throw metal at it! (Right-click)','warn');e.tauntCd=4;}}
+      if(e.tauntCd<=0){toast(e.boss?BOSS_PUNCH[Math.floor(Math.random()*BOSS_PUNCH.length)]:'CLANG! Too tough to punch — throw metal at it! (Right-click)','warn');e.tauntCd=4;}}
     else{e.hp-=1;e.flash=.12;e.stun=.4;e.vel.x=fx*7;e.vel.z=fz*7;e.vel.y=3.5;sparks(hp,14,0xffb040,6);sfx.punch();shake=.15;if(e.hp<=0)killEnemy(e,{x:fx,z:fz});}
   }
   for(const p of props){if(p.held||p.dead)continue;const tx=p.pos.x-ox,tz=p.pos.z-oz,d=Math.hypot(tx,tz);if(d>1.0+p.r)continue;if(d>.01&&(tx*fx+tz*fz)/d<.3)continue;if(Math.abs(p.pos.y+p.h/2-oy)>p.h/2+.7)continue;
@@ -1252,6 +1277,8 @@ function hurtPlayer(dmg,dx,dz,knock=6){
 function die(){player.dead=true;gameOver=true;dropHeld();$('dead').classList.remove('hidden');sfx.boom();puff(_v.set(player.pos.x,player.pos.y+.6,player.pos.z),14,0x777777,1.2);bolt.g.visible=false;
   setTimeout(()=>{player.pos.copy(player.checkpoint);player.vel.set(0,0,0);player.hp=player.maxHp;player.dead=false;gameOver=false;player.crouch=false;player.h=1.3;player.inv=2;bolt.g.visible=true;$('dead').classList.add('hidden');toast('Rebooted! Power restored.','good');},2600);}
 function killEnemy(e,dir){
+  if(e.boss&&!e.finalBlast){startBossDeath(e,dir);return;}
+  if(e.boss){bossFinalBlast(e);return;}
   e.dead=true;e.g.visible=false;e.bar.bg.visible=e.bar.fg.visible=false;
   const c=_v.set(e.pos.x,e.pos.y+e.h/2,e.pos.z).clone();
   sparks(c,e.type==='mecha'?40:22,0xffa030,e.type==='mecha'?10:7);puff(c,e.type==='mecha'?16:8,0x555a60,e.type==='mecha'?1.8:1);
@@ -1266,9 +1293,9 @@ function killEnemy(e,dir){
   if(e.boss){BOSS.defeated=true;toast('THE GIANT MECHABOT IS DOWN! Report to Manager Gearhart.','good');sfx.win();}
 }
 function damageEnemy(e,dmg,dir,from){
-  if(e.dead)return;e.hp-=dmg;e.flash=.15;e.stun=e.type==='mecha'?.5:.6;
-  const l=Math.hypot(dir.x,dir.z)||1;const kb=e.type==='mecha'?3:8;e.vel.x=dir.x/l*kb;e.vel.z=dir.z/l*kb;e.vel.y=e.type==='mecha'?2:5;
-  sparks(from,20,0xffd060,8);sfx.clang(1);sfx.punch();shake=Math.max(shake,.3);
+  if(e.dead||e.dying)return;e.hp-=dmg;e.flash=.15;e.stun=e.boss?.22:e.type==='mecha'?.5:.6;
+  const l=Math.hypot(dir.x,dir.z)||1;const kb=e.boss?1:e.type==='mecha'?3:8;e.vel.x=dir.x/l*kb;e.vel.z=dir.z/l*kb;e.vel.y=e.boss?0:e.type==='mecha'?2:5;
+  sparks(from,e.boss?34:20,0xffd060,e.boss?11:8);sfx.clang(1);sfx.punch();shake=Math.max(shake,e.boss?.45:.3);if(e.boss){puff(from,6,0x666a70,1.4);tone(70,.4,'sawtooth',.12,40);}
   if(e.type==='mecha'&&e.hp>0)toast(dmg>=3?'MASSIVE HIT!':dmg===2?'Strong hit!':'Hit! (charge longer for more damage)','');
   if(e.hp<=0)killEnemy(e,dir);
 }
@@ -1417,7 +1444,7 @@ function angLerp(a,b,t){let d=b-a;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)
 function updateEnemies(dt){
   const pp=player.pos;
   for(const e of enemies){
-    if(e.dead||e.dormant)continue;
+    if(e.dead||e.dormant||e.boss)continue;
     e.flash-=dt;e.attackCd-=dt;e.los-=dt;e.stun-=dt;if(e.tauntCd)e.tauntCd-=dt;
     const tx=pp.x-e.pos.x,tz=pp.z-e.pos.z,dist=Math.hypot(tx,tz),dy=pp.y-e.pos.y;
     if(e.los<=0){e.los=.25+Math.random()*.1;e.canSee=false;
@@ -1493,18 +1520,18 @@ function fireCannon(e){
   const v=distVol(e.pos,30);sparks(o,12,0xffa040,5);puff(o,4,0x777777,.6);tone(110,.25,'square',.13*v,45);noise(.25,.35*v,900);
   if(!shownCannonTip){shownCannonTip=true;toast('Mechabot cannon! Keep moving — or hold a lifted object in front of you as a shield','warn');}
 }
-function explodeShell(p){sparks(p,18,0xffa040,6);puff(p,6,0x6a6a6a,.9);shockwave(p,1.6,0xff8030);noise(.3,.3*distVol(p,25),600);}
+function explodeShell(p,k=1){sparks(p,18*k,0xffa040,6*k);puff(p,6*k,0x6a6a6a,.9*k);shockwave(p,1.6*k,0xff8030);noise(.3,.3*distVol(p,25*k),600);}
 function updateProjectiles(dt){
   for(let i=projectiles.length-1;i>=0;i--){const s=projectiles[i];s.life-=dt;
     const step=s.vel.length()*dt;const dir=_v2.copy(s.vel).normalize();
-    const t=raycastWorld(s.pos,dir,step);let boom=t<step||s.life<=0;
+    const t=(s.hr?raycastBoss:raycastWorld)(s.pos,dir,step);let boom=t<step||s.life<=0;
     if(boom)s.pos.addScaledVector(dir,Math.min(t,step));
     else{
       s.pos.addScaledVector(s.vel,dt);
-      if(tk.obj&&tk.state!=='idle'){const o=tk.obj;if(_v3.set(o.pos.x,o.pos.y+o.h/2,o.pos.z).distanceTo(s.pos)<o.r+.4){boom=true;sfx.clang(1);toast('Blocked!','good');}}
-      if(!boom&&!player.dead){const dx=s.pos.x-player.pos.x,dz=s.pos.z-player.pos.z;if(dx*dx+dz*dz<.46*.46&&s.pos.y>player.pos.y-.1&&s.pos.y<player.pos.y+player.h+.1){boom=true;hurtPlayer(14,s.vel.x,s.vel.z,7);}}
+      if(tk.obj&&tk.state!=='idle'){const o=tk.obj;if(_v3.set(o.pos.x,o.pos.y+o.h/2,o.pos.z).distanceTo(s.pos)<o.r+.4+(s.hr?s.hr-.46:0)){boom=true;sfx.clang(1);toast('Blocked!','good');}}
+      if(!boom&&!player.dead){const dx=s.pos.x-player.pos.x,dz=s.pos.z-player.pos.z;const hr=s.hr||.46;if(dx*dx+dz*dz<hr*hr&&s.pos.y>player.pos.y-.1-(hr-.46)&&s.pos.y<player.pos.y+player.h+.1+(hr-.46)){boom=true;hurtPlayer(s.dmg||14,s.vel.x,s.vel.z,s.dmg?9:7);}}
     }
-    if(boom){explodeShell(s.pos.clone());scene.remove(s.m);s.m.children[0].material.dispose();projectiles.splice(i,1);continue;}
+    if(boom){explodeShell(s.pos.clone(),s.hr?1.6:1);scene.remove(s.m);s.m.children[0].material.dispose();projectiles.splice(i,1);continue;}
     s.m.position.copy(s.pos);if(Math.random()<.8)emit(sparkPool,s.pos,ZERO,.25,.4,.05,0xff9a40,.8);
   }
 }
@@ -1522,7 +1549,7 @@ function animateEnemy(e,dt){
     let aL=-sw*.35,aR=sw*.35,aLz=0,rx=0,rev=e.state==='chase'?7:2.5,glow=0;const at=e.attack;
     if(e.windup>0){const t=1-e.windup/(e.windMax||.8);
       if(at==='saw'){aL=lerp(0,-2.3,smooth(clamp(t*1.5,0,1)));aLz=.55*t;rx=-.08*t;rev=24;}
-      else if(at==='shoot'){const dx=player.pos.x-e.pos.x,dz=player.pos.z-e.pos.z;const phi=Math.atan2(player.pos.y+.6-(e.pos.y+1.75),Math.hypot(dx,dz));e.aim=-Math.PI/2-phi+1.35;aR=lerp(0,e.aim,smooth(clamp(t*2.5,0,1)));glow=t;}
+      else if(at==='shoot'){const dx=player.pos.x-e.pos.x,dz=player.pos.z-e.pos.z;const phi=Math.atan2(player.pos.y+.6-(e.pos.y+1.75*(e.boss?BS:1)),Math.hypot(dx,dz));e.aim=-Math.PI/2-phi+1.35;aR=lerp(0,e.aim,smooth(clamp(t*2.5,0,1)));glow=t;}
       else{aL=aR=lerp(0,-2.9,smooth(clamp(t*1.4,0,1)));rx=-.12*t;}
     }else if(e.slamT>0){e.slamT-=dt;
       if(at==='saw'){const t=1-e.slamT/.35;aL=lerp(-2.3,.6,smooth(clamp(t,0,1)));aLz=lerp(.55,-.35,t);rx=.12;rev=24;}
@@ -1534,11 +1561,11 @@ function animateEnemy(e,dt){
     if(e.sawTex)e.sawTex.offset.x-=dt*rev;
     if(e.mGlow)e.mGlow.material.opacity=glow;
     e.root.position.y=Math.abs(Math.sin(e.walk))*.1;
-    if(sp>.5&&Math.abs(Math.sin(e.walk))<.08&&!e.stepped){e.stepped=true;tone(55,.15,'sine',.12*distVol(e.pos,20),35);}if(Math.abs(Math.sin(e.walk))>.3)e.stepped=false;
+    if(sp>.5&&Math.abs(Math.sin(e.walk))<.08&&!e.stepped){e.stepped=true;if(e.boss){const v=distVol(e.pos,45);tone(34,.35,'sine',.3*v,18);noise(.2,.25*v,180);shake=Math.max(shake,.22*v);puff(_v.set(e.pos.x,.1,e.pos.z),3,0x99928a,1.6);}else tone(55,.15,'sine',.12*distVol(e.pos,20),35);}if(Math.abs(Math.sin(e.walk))>.3)e.stepped=false;
   }
   const fl=e.flash>0?1:0;for(const m of e.mats){m.emissive.setHex(fl?0xffffff:0x000000);m.emissiveIntensity=fl?1.2:0;}
   // hp bar
-  const show=e.hp<e.maxHp;e.bar.bg.visible=e.bar.fg.visible=show;
+  const show=e.hp<e.maxHp&&!e.boss;e.bar.bg.visible=e.bar.fg.visible=show;
   if(show){const top=_v.set(e.pos.x,e.pos.y+e.h+(e.type==='mecha'?.65:.35),e.pos.z);e.bar.bg.position.copy(top);const right=_v2.set(Math.cos(camYaw),0,-Math.sin(camYaw));const w=e.type==='mecha'?1.3:.8;e.bar.bg.scale.set(w+.06,.13,1);e.bar.fg.scale.set(w*e.hp/e.maxHp,.08,1);e.bar.fg.position.copy(top).addScaledVector(right,-w/2);}
 }
 function separate(){
@@ -1547,6 +1574,247 @@ function separate(){
     for(let j=i+1;j<all.length;j++){const b=all[j];if(Math.abs(a.pos.y-b.pos.y)>1.5)continue;const dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,d=Math.hypot(dx,dz),m=a.r+b.r;if(d<m&&d>1e-4){const k=(m-d)/2/d;a.pos.x-=dx*k;a.pos.z-=dz*k;b.pos.x+=dx*k;b.pos.z+=dz*k;}}
     if(!player.dead&&Math.abs(a.pos.y-player.pos.y)<Math.max(a.h,player.h)){const dx=player.pos.x-a.pos.x,dz=player.pos.z-a.pos.z,d=Math.hypot(dx,dz),m=a.r+player.r;if(d<m&&d>1e-4){const k=(m-d)/d;player.pos.x+=dx*k*.7;player.pos.z+=dz*k*.7;a.pos.x-=dx*k*.3;a.pos.z-=dz*k*.3;}}
   }
+}
+
+// ================= BOSS: THE GIANT MECHABOT =================
+// One huge Mechabot, built at load but dormant + invisible until checkBossGate()
+// calls summonBoss(). It lives on the open ground floor only (too big for stairs,
+// ladders, ducts or the lift) and walks with its own simple 2D navigation that only
+// knows about big geometry; props in its way get kicked aside.
+const BS=2.65; // scale vs. a regular Mechabot (2.85 m tall -> ~7.5 m)
+const BOSS_LAND=new V3(8,0,18); // under the z=18 skylight, open middle of the ground floor
+const BOSS_BOUNDS={x1:-15.5,x2:23,z1:-9.3,z2:29.2}; // centre limits: F2 overhang z<-12, F3 deck x<-18, walls
+// big obstacles [x1,z1,x2,z2]: press machine, conveyor + crushers, furnace, freight lift, stash-room duct
+const BOSS_BLOCKS=[[-6,4,6,10],[-16.5,-7.2,8.5,-2.8],[20,21,32,32],[9.4,-12,14.6,-7.6],[-20,24.1,-11.8,25.9]];
+const BOSS_PUNCH=['CLANG! That just tickled its toenail. Throw metal at it! (Right-click)','BONK. The giant Mechabot didn\'t even notice. Lift and THROW metal!','Ow! Punching a 7-metre robot? Bold. Try a fully charged throw instead.','CLONK! Its ankle is harder than your fist. Right-click to lift metal!'];
+const bossE=makeMechabot(BOSS_LAND.x,0,BOSS_LAND.z);
+bossE.g.scale.setScalar(BS);bossE.g.visible=false;if(bossE.mGlow)bossE.mGlow.scale.setScalar(1.6);
+Object.assign(bossE,{boss:true,dormant:true,r:2.5,h:2.85*BS,hp:20,maxHp:20,speed:3,range:2.7*BS,attackCd:2,shootCd:3,quakeCd:9,phase:'hidden',pt:0,rage:false,wp:null,wpT:0,stuckT:0,lastP:new V3(),burst:0,burstT:0,dieT:0,boomT:0,facing:Math.PI});
+BOSS.ent=bossE;
+// floor rings: slam telegraph, travelling shockwaves, falling-object markers
+const ringGeo=new THREE.RingGeometry(.9,1,64).rotateX(-Math.PI/2),markGeo=new THREE.RingGeometry(.45,.75,24).rotateX(-Math.PI/2),discGeo=new THREE.CircleGeometry(1,40).rotateX(-Math.PI/2);
+const bTele=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:0xff3018,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));bTele.visible=false;scene.add(bTele);
+const bTeleD=new THREE.Mesh(discGeo,new THREE.MeshBasicMaterial({color:0xff2010,transparent:true,opacity:0,depthWrite:false}));bTeleD.visible=false;scene.add(bTeleD);
+const bWaves=[];for(let i=0;i<3;i++){const m=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:0xffa040,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));m.visible=false;scene.add(m);bWaves.push({m,on:false,p:new V3(),r:0,R:0,hit:false,harm:true});}
+const markM=new THREE.MeshBasicMaterial({color:0xff3a20,transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide});
+const bDrops=[];for(let i=0;i<10;i++){const m=new THREE.Mesh(markGeo,markM);m.visible=false;scene.add(m);bDrops.push({m,p:null,t:0,hurt:false,on:false});}
+const skyHole=mesh(new THREE.BoxGeometry(5.5,.05,3.4),M.black,false);skyHole.position.set(BOSS_LAND.x,19.83,BOSS_LAND.z);skyHole.visible=false;scene.add(skyHole);
+const hemiSky=hemi.color.clone(),hemiGnd=hemi.groundColor.clone(),RED=new THREE.Color(0xff2a10);
+const bossQ=[];function bossLater(dt,fn){bossQ.push({t:time+dt,fn});}
+let bossBarW=-1,bossUpT=0,bossAmmoT=0,bossAlarmT=0,shownQuake=false;
+function bossIn(x,z,m=0){return x>BOSS_BOUNDS.x1-m&&x<BOSS_BOUNDS.x2+m&&z>BOSS_BOUNDS.z1-m&&z<BOSS_BOUNDS.z2+m;}
+function bossBlocked(x,z,r){for(const b of BOSS_BLOCKS)if(x>b[0]-r&&x<b[2]+r&&z>b[1]-r&&z<b[3]+r)return b;return null;}
+function bossPushOut(p,r){
+  for(let it=0;it<3;it++){let moved=false;
+    for(const b of BOSS_BLOCKS){const x1=b[0]-r,z1=b[1]-r,x2=b[2]+r,z2=b[3]+r;if(!(p.x>x1&&p.x<x2&&p.z>z1&&p.z<z2))continue;
+      let best=null,bd=1e9;for(const [cx,cz] of [[x1-.01,p.z],[x2+.01,p.z],[p.x,z1-.01],[p.x,z2+.01]]){if(!bossIn(cx,cz))continue;const d=Math.abs(cx-p.x)+Math.abs(cz-p.z);if(d<bd){bd=d;best=[cx,cz];}}
+      if(best){p.x=best[0];p.z=best[1];moved=true;}}
+    p.x=clamp(p.x,BOSS_BOUNDS.x1,BOSS_BOUNDS.x2);p.z=clamp(p.z,BOSS_BOUNDS.z1,BOSS_BOUNDS.z2);if(!moved)break;}
+}
+function segHitsRect(ax,az,bx,bz,x1,z1,x2,z2){let t0=0,t1=1;const dx=bx-ax,dz=bz-az;
+  for(const [d,o,lo,hi] of [[dx,ax,x1,x2],[dz,az,z1,z2]]){if(Math.abs(d)<1e-9){if(o<lo||o>hi)return false;continue;}let a=(lo-o)/d,b=(hi-o)/d;if(a>b){const t=a;a=b;b=t;}t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>t1)return false;}return true;}
+function bossPathPoint(e,gx,gz){ // straight line if clear, else go round the corner of the first big obstacle in the way
+  const r=e.r+.2;
+  for(const b of BOSS_BLOCKS){if(!segHitsRect(e.pos.x,e.pos.z,gx,gz,b[0]-r,b[1]-r,b[2]+r,b[3]+r))continue;
+    const m=e.r+1.3;let best=null,bc=1e9;
+    for(const [cx,cz] of [[b[0]-m,b[1]-m],[b[2]+m,b[1]-m],[b[0]-m,b[3]+m],[b[2]+m,b[3]+m]]){if(!bossIn(cx,cz)||bossBlocked(cx,cz,e.r)||Math.hypot(cx-e.pos.x,cz-e.pos.z)<1.2)continue;
+      const vis=!segHitsRect(e.pos.x,e.pos.z,cx,cz,b[0]-r,b[1]-r,b[2]+r,b[3]+r),thru=segHitsRect(cx,cz,gx,gz,b[0]-r,b[1]-r,b[2]+r,b[3]+r);const c=Math.hypot(cx-e.pos.x,cz-e.pos.z)+Math.hypot(gx-cx,gz-cz)+(vis?0:30)+(thru?20:0);if(c<bc){bc=c;best=[cx,cz];}}
+    if(best)return best;}
+  return [gx,gz];
+}
+function bossFreeSpot(cx,cz,r1,r2,avoidPlayer){ // a clear patch of ground-floor floor (under open ceiling) for dropping metal
+  for(let k=0;k<30;k++){const a=rand(0,6.28),d=rand(r1,r2),x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;
+    if(x<-17||x>30||z<-10.5||z>30.5)continue;if(Math.hypot(x-bossE.pos.x,z-bossE.pos.z)<bossE.r+1.2&&!bossE.dormant)continue;
+    if(avoidPlayer&&Math.hypot(x-player.pos.x,z-player.pos.z)<1.6)continue;
+    let ok=true;for(const c of colliders){if(c.max.y<.05||c.min.y>18)continue;if(x+.7>c.min.x&&x-.7<c.max.x&&z+.7>c.min.z&&z-.7<c.max.z){ok=false;break;}}
+    if(ok)for(const q of props){if(!q.dead&&!q.held&&Math.abs(q.pos.x-x)<1.1&&Math.abs(q.pos.z-z)<1.1){ok=false;break;}}
+    if(ok)return [x,z];}
+  return null;
+}
+function bossDropProp(x,z,y=16,type){const t=type||['crate','crate','barrel','drum','block'][Math.floor(Math.random()*5)];const q=addProp(t,x,y,z);q.vel.set(0,-2,0);q.sleep=false;q.bossDrop=true;
+  const d=bDrops.find(d=>!d.on);if(d){d.on=true;d.p=q;d.t=0;d.hurt=false;d.m.visible=true;d.m.position.set(x,.03,z);}
+  puff(_v.set(x,y+.6,z),3,0x8a8580,1.2);return q;}
+function bossAmmoCount(){let n=0;for(const q of props){if(q.dead||q.pos.y>1.6)continue;if(Math.hypot(q.pos.x-bossE.pos.x,q.pos.z-bossE.pos.z)<20||(player.pos.y<1.6&&Math.hypot(q.pos.x-player.pos.x,q.pos.z-player.pos.z)<12))n++;}return n;}
+function bossKickProps(e){
+  for(const q of props){if(q.held||q.dead||q.thrown||q.pos.y>e.h)continue;const dx=q.pos.x-e.pos.x,dz=q.pos.z-e.pos.z,d=Math.hypot(dx,dz),m=e.r+q.r;
+    if(d>=m)continue;const nx=d>.01?dx/d:Math.sin(e.facing),nz=d>.01?dz/d:Math.cos(e.facing);
+    let x=e.pos.x+nx*(m+.05),z=e.pos.z+nz*(m+.05);x=clamp(x,-31.4+q.r,31.4-q.r);z=clamp(z,-31.4+q.r,31.4-q.r);
+    const lst=gather(Object.assign(_kickProbe,{pos:_v3.set(x,q.pos.y,z),r:q.r,h:q.h}),0);if(lst.some(c=>c!==q.box&&ov(_kickProbe,x,q.pos.y+.02,z,c)))x=q.pos.x,z=q.pos.z; // never shove into walls
+    q.pos.x=x;q.pos.z=z;q.sleep=false;q.sleepT=0;q.vel.x=nx*6;q.vel.z=nz*6;q.vel.y=Math.max(q.vel.y,3.5);updateBox(q);
+    if(!q.kickCd||time>q.kickCd){q.kickCd=time+.6;sfx.clang(.5*distVol(q.pos,25));}}
+}
+const _kickProbe={pos:new V3(),r:.4,h:.9,solidProps:false};
+function bossWave(p,R,harm=true){const w=bWaves.find(w=>!w.on)||bWaves[0];w.on=true;w.p.copy(p);w.r=.6;w.R=R;w.hit=!harm;w.harm=harm;w.m.visible=true;w.m.position.set(p.x,p.y+.1,p.z);}
+function bossAttack(e){
+  const tx=player.pos.x-e.pos.x,tz=player.pos.z-e.pos.z,dist=Math.hypot(tx,tz),dy=player.pos.y-e.pos.y;const fx=Math.sin(e.facing),fz=Math.cos(e.facing);
+  bTele.visible=bTeleD.visible=false;
+  if(e.attack==='saw'){e.slamT=.35;const v=distVol(e.pos,40);noise(.45,.45*v,1400,'bandpass');tone(90,.5,'sawtooth',.14*v,45);
+    sparks(_v.set(e.pos.x+fx*5,e.pos.y+2.6,e.pos.z+fz*5).clone(),34,0xffd060,11);shake=Math.max(shake,.35*v);
+    if(!player.dead&&dist<7.6&&Math.abs(dy)<2.6&&(tx*fx+tz*fz)/Math.max(dist,.01)>.1)hurtPlayer(26,tx,tz,12);
+    for(const q of props){if(q.held||q.dead)continue;const qx=q.pos.x-e.pos.x,qz=q.pos.z-e.pos.z,qd=Math.hypot(qx,qz);if(qd<7.6&&q.pos.y<3&&(qx*fx+qz*fz)/Math.max(qd,.01)>.1){q.sleep=false;q.vel.x+=qx/qd*8;q.vel.z+=qz/qd*8;q.vel.y+=4;}}}
+  else if(e.attack==='shoot'){fireBossShell(e);if(e.rage){e.burst=1;e.burstT=.45;}}
+  else if(e.attack==='quake'){e.slamT=.3;const p=_v.set(e.pos.x+fx*1.5,0,e.pos.z+fz*1.5).clone();
+    sfx.slam(1);sfx.boom();shake=Math.max(shake,1.1*distVol(e.pos,50));puff(p,16,0x99928a,2.6);shockwave(p,6,0xff9040);
+    for(let i=0;i<14;i++)emit(smokePool,_v.set(player.pos.x+rand(-8,8),19.4,player.pos.z+rand(-8,8)),_v2.set(0,-3,0),2.2,.5,1.8,0x9a948c,.45,-.4,.4,true);
+    const onGround=player.pos.y<1.6&&!player.dead;const many=bossAmmoCount()>=16;const n=many?1:3;
+    for(let i=0;i<n;i++){const s=onGround?bossFreeSpot(player.pos.x,player.pos.z,i===0?0:1.5,i===0?1.2:4.5,false):bossFreeSpot(e.pos.x,e.pos.z,5,12,false);if(s)bossLater(i*.18,()=>bossDropProp(s[0],s[1],16));}
+    if(!shownQuake){shownQuake=true;toast('STOMP! Stuff is falling from the ceiling — dodge the red circles, then THROW it back!','warn');}}
+  else{e.slamT=.3;const p=_v.set(e.pos.x+fx*1.2*BS,0,e.pos.z+fz*1.2*BS).clone();
+    shockwave(p,5,0xffc060);bossWave(p,13);sfx.slam(1);noise(.6,.5*distVol(p,40),200);shake=Math.max(shake,1*distVol(e.pos,40));puff(p,22,0x99928a,2.8);sparks(p,30,0xffa040,10);
+    const i0=debris.length;spawnDebris(p,10,[M.concrete,e.mats[1]]);for(let i=i0;i<debris.length;i++){const d=debris[i];d.s*=2;d.m.scale.setScalar(d.s);}
+    if(!player.dead&&Math.hypot(player.pos.x-p.x,player.pos.z-p.z)<2.4&&Math.abs(player.pos.y-e.pos.y)<2)hurtPlayer(22,player.pos.x-p.x,player.pos.z-p.z,12);
+    for(const q of props){if(q.held||q.dead)continue;const qd=Math.hypot(q.pos.x-p.x,q.pos.z-p.z);if(qd<10&&q.pos.y<2){q.sleep=false;q.vel.y+=5;}}}
+}
+function fireBossShell(e){
+  e.slamT=.3;const o=new V3();e.g.updateMatrixWorld(true);if(e.muzzle)e.muzzle.getWorldPosition(o);else o.set(e.pos.x,e.pos.y+4.6,e.pos.z);
+  const tgt=new V3(player.pos.x,player.pos.y+(player.crouch?.3:.7),player.pos.z);
+  const dir=tgt.clone().sub(o).normalize();const m=new THREE.Mesh(shellGeo,shellM);m.scale.setScalar(2);m.position.copy(o);
+  const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:T.glow,color:0xff6a10,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));gl.scale.setScalar(1.4);m.add(gl);scene.add(m);
+  projectiles.push({m,pos:o,vel:dir.multiplyScalar(19),life:4,hr:.7,dmg:16});
+  const v=distVol(e.pos,45);sparks(o,20,0xffa040,8);puff(o,6,0x777777,1.2);tone(70,.35,'square',.16*v,30);noise(.35,.45*v,700);shake=Math.max(shake,.25*v);
+  if(!shownCannonTip){shownCannonTip=true;toast('Mechabot cannon! Keep moving — or hold a lifted object in front of you as a shield','warn');}
+}
+let summonBossImpl=function(){
+  const e=bossE;if(e.phase!=='hidden')return;e.phase='alarm';e.pt=0;bossAlarmT=0;
+  $('bossbanner').classList.remove('hidden');$('bossbsub').textContent=tt(player.pos.y>3?'Get down to the GROUND FLOOR — it\'s landing in the middle!':'Get clear of the middle of the ground floor!');
+  toast('WARNING: GIANT MECHABOT INCOMING — get to the ground floor!','warn');
+};
+summonBoss=function(){summonBossImpl();};
+function bossLand(e){
+  e.pos.y=0;e.vel.set(0,0,0);const p=_v.set(e.pos.x,0,e.pos.z).clone();
+  sfx.slam(1);sfx.boom();setTimeout(sfx.boom,120);shake=Math.max(shake,1.5*Math.max(.35,distVol(p,50)));
+  shockwave(p,9,0xffc060);bossWave(p,16,false);puff(p,40,0x9a948c,3.4);sparks(p,50,0xffa040,13);
+  const i0=debris.length;spawnDebris(_v.set(p.x,.3,p.z),30,[M.concrete,M.dark,e.mats[0]]);for(let i=i0;i<debris.length;i++){const d=debris[i];d.s*=2.2;d.m.scale.setScalar(d.s);d.vel.x*=2;d.vel.z*=2;}
+  // keep the player safe: shove them clear, no damage
+  const dx=player.pos.x-p.x,dz=player.pos.z-p.z,d=Math.hypot(dx,dz);
+  if(!player.dead&&d<e.r+3.5&&player.pos.y<3){const l=d||1;player.vel.x=(dx||1)/l*11;player.vel.z=dz/l*11;player.vel.y=6;player.knockT=.45;}
+  bossKickProps(e);for(const q of props){if(q.held||q.dead)continue;const qd=Math.hypot(q.pos.x-p.x,q.pos.z-p.z);if(qd<9&&q.pos.y<2){q.sleep=false;q.vel.y+=5;}}
+  // a fresh load of ammo rains down around the arena
+  for(let i=0;i<9;i++){const s=bossFreeSpot(p.x,p.z,6,17,true);if(s)bossLater(.5+i*.16,()=>bossDropProp(s[0],s[1],15));}
+}
+function startBossDeath(e,dir){
+  if(e.dying)return;e.dying=true;e.hp=0;e.dieT=0;e.boomT=0;e.windup=0;e.slamT=0;bTele.visible=bTeleD.visible=false;e.dieDir=dir||{x:0,z:1};
+  toast('IT\'S BREAKING APART!','gold');tone(220,1.6,'sawtooth',.12,40);$('bossbar').classList.add('dying');
+}
+function bossFinalBlast(e){
+  e.dead=true;e.dying=false;e.g.visible=false;e.bar.bg.visible=e.bar.fg.visible=false;e.phase='dead';
+  const c=_v.set(e.pos.x,e.pos.y+e.h*.45,e.pos.z).clone();
+  for(const hy of [.15,.45,.8]){const q=_v2.set(e.pos.x,e.pos.y+e.h*hy,e.pos.z);sparks(q,45,0xffa030,16);puff(q,18,0x555a60,3.5);}
+  sparks(c,40,0xffffff,20);shockwave(_v2.set(e.pos.x,0,e.pos.z),14,0xffc060);bossWave(_v2,18,false);
+  const i0=debris.length;spawnDebris(c,48,e.mats);for(let i=i0;i<debris.length;i++){const d=debris[i];d.s*=3;d.m.scale.setScalar(d.s);d.vel.multiplyScalar(1.7);d.life+=1.2;}
+  sfx.boom();setTimeout(sfx.boom,150);setTimeout(sfx.boom,330);sfx.slam(1);shake=Math.max(shake,1.8);
+  for(let i=0;i<26;i++){const a=rand(0,6.28),sp=rand(2,6);addPickup(Math.random()<.5?'nut':'bolt',e.pos.x,e.pos.y+.5,e.pos.z,new V3(Math.cos(a)*sp,rand(6,10),Math.sin(a)*sp));}
+  for(let i=0;i<3;i++){const a=i*2.09+rand(-.3,.3);addPickup('chip',e.pos.x,e.pos.y+.6,e.pos.z,new V3(Math.cos(a)*2.2,10,Math.sin(a)*2.2));}
+  for(let i=0;i<4;i++){const s=addProp('scrap',e.pos.x+rand(-1,1),2+i*.6,e.pos.z+rand(-1,1));s.vel.set(rand(-6,6),rand(5,9),rand(-6,6));}
+  $('bossbar').classList.add('hidden');$('bossarrow').classList.add('hidden');
+  BOSS.defeated=true;toast('GIANT MECHABOT SCRAPPED!','gold');toast('THE GIANT MECHABOT IS DOWN! Report to Manager Gearhart.','good');sfx.win();
+}
+function updateBoss(dt){
+  const e=bossE;
+  for(const w of bWaves){if(!w.on)continue;const pr=w.r;w.r+=dt*15;const k=w.r/w.R;w.m.scale.setScalar(w.r);w.m.material.opacity=Math.max(0,1-k*k);
+    if(!w.hit&&!player.dead){const d=Math.hypot(player.pos.x-w.p.x,player.pos.z-w.p.z);if(d>=pr-.5&&d<=w.r+.3&&player.grounded&&Math.abs(player.pos.y-w.p.y)<.8){w.hit=true;hurtPlayer(20,player.pos.x-w.p.x,player.pos.z-w.p.z,11);toast('JUMP over the shockwave! (SPACE)','warn');}}
+    if(k>=1){w.on=false;w.m.visible=false;}}
+  for(const d of bDrops){if(!d.on)continue;d.t+=dt;const q=d.p;
+    if(!q||q.dead||q.held||d.t>4||(q.grounded&&d.t>.2)){d.on=false;d.m.visible=false;d.p=null;continue;}
+    d.m.position.x=q.pos.x;d.m.position.z=q.pos.z;d.m.scale.setScalar(1+.25*Math.sin(time*14));
+    if(!d.hurt&&!player.dead&&q.vel.y<-5&&Math.hypot(q.pos.x-player.pos.x,q.pos.z-player.pos.z)<q.r+.35&&q.pos.y<player.pos.y+player.h+.2&&q.pos.y+q.h>player.pos.y){d.hurt=true;hurtPlayer(12,player.pos.x-q.pos.x||.1,player.pos.z-q.pos.z,5);}}
+  markM.opacity=.55+.35*Math.sin(time*12);
+  for(let i=bossQ.length-1;i>=0;i--)if(time>=bossQ[i].t){const f=bossQ[i].fn;bossQ.splice(i,1);f();}
+  if(e.phase==='hidden'||e.phase==='dead'){return;}
+  e.pt+=dt;
+  // alarm lights + sirens while it arrives, softer red pulse during the fight
+  const alarmOn=e.phase==='alarm'||e.phase==='fall'||e.phase==='roar';
+  const pulse=alarmOn?(.5+.5*Math.sin(time*9)):0;
+  hemi.color.copy(hemiSky).lerp(RED,pulse*.8);hemi.groundColor.copy(hemiGnd).lerp(RED,pulse*.6);$('alarm').style.opacity=(pulse*.8).toFixed(2);
+  if(alarmOn){bossAlarmT-=dt;if(bossAlarmT<=0){bossAlarmT=.75;tone(620,.36,'square',.05,880);tone(880,.36,'square',.05,620,.37);}}
+  if(e.phase==='alarm'){
+    if(Math.random()<dt*10)shake=Math.max(shake,.12);
+    if(Math.random()<dt*12)emit(smokePool,_v.set(BOSS_LAND.x+rand(-2.5,2.5),19.6,BOSS_LAND.z+rand(-1.5,1.5)),_v2.set(0,-2,0),2,.3,1.2,0xb0aaa2,.5,-1,.3,true);
+    if(e.pt>1.2&&e.pt-dt<=1.2)tone(40,1.8,'sawtooth',.12,25);
+    if(e.pt>=3.6){e.phase='fall';e.pt=0;e.g.visible=true;e.pos.set(BOSS_LAND.x,21,BOSS_LAND.z);e.vel.set(0,-3,0);e.facing=Math.atan2(player.pos.x-e.pos.x,player.pos.z-e.pos.z);
+      skyHole.visible=true;const i0=debris.length;spawnDebris(_v.set(BOSS_LAND.x,19.7,BOSS_LAND.z),28,[M.sky,M.window,M.dark]);for(let i=i0;i<debris.length;i++){debris[i].vel.y=rand(-2,2);debris[i].life+=1;}
+      sfx.boom();noise(1.2,.4,3000,'highpass');shake=Math.max(shake,.6);sparks(_v.set(BOSS_LAND.x,19.5,BOSS_LAND.z),30,0xffe0a0,8);e.attack='slam';e.windMax=1;e.windup=.6;}
+  }else if(e.phase==='fall'){
+    e.vel.y-=GRAV*.8*dt;e.pos.y+=e.vel.y*dt;e.windup=.6;
+    if(e.pos.y<=0){e.windup=0;e.slamT=.3;bossLand(e);e.phase='roar';e.pt=0;$('bossbanner').classList.add('hidden');}
+  }else if(e.phase==='roar'){
+    if(e.pt>.5&&e.pt-dt<=.5){tone(55,1.6,'sawtooth',.16,30);tone(110,1.4,'square',.06,45);noise(1.4,.25,500);shake=Math.max(shake,.5);e.attack='saw';e.windMax=1.4;e.windup=1.4;}
+    if(e.windup>0)e.windup-=dt;
+    if(e.pt>=2.2){e.phase='fight';e.dormant=false;e.windup=0;e.attackCd=1.2;e.shootCd=2.5;e.quakeCd=9;
+      hemi.color.copy(hemiSky);hemi.groundColor.copy(hemiGnd);$('alarm').style.opacity=0;
+      $('bossbar').classList.remove('hidden');toast('Lift metal and THROW it at the giant Mechabot! Hold to charge for MASSIVE hits!','gold');}
+  }else if(e.phase==='fight'&&e.dying){
+    e.dieT+=dt;e.boomT-=dt;e.flash=Math.sin(time*30)>.3?.05:0;
+    if(e.boomT<=0){e.boomT=rand(.16,.3);const q=_v.set(e.pos.x+rand(-1,1)*e.r,e.pos.y+rand(1.5,e.h),e.pos.z+rand(-1,1)*e.r);sparks(q,22,0xffa030,9);puff(q,8,0x555a60,1.8);shockwave(q,2,0xff8030);noise(.35,.35*distVol(q,40),500);tone(80,.3,'square',.1*distVol(q,40),30);shake=Math.max(shake,.4);
+      if(Math.random()<.5)spawnDebris(q,4,e.mats);}
+    e.root.rotation.x=lerp(e.root.rotation.x,.35,1-Math.exp(-1.5*dt));e.root.rotation.z=Math.sin(time*25)*.03;e.root.position.y=-.25*Math.min(1,e.dieT/3);
+    e.g.position.copy(e.pos);e.g.rotation.y=e.facing;for(const m of e.mats){m.emissive.setHex(e.flash>0?0xff4a10:0);m.emissiveIntensity=e.flash>0?.55:0;}
+    if(e.dieT>=3.2){e.finalBlast=true;killEnemy(e,e.dieDir);}
+    return;
+  }else if(e.phase==='fight'){bossFight(e,dt);}
+  if(!e.dying)animateEnemy(e,dt);
+  // boss bar, upstairs nag, off-screen arrow, ammo safety
+  if(e.phase==='fight'){
+    const w=Math.round(100*Math.max(0,e.hp)/e.maxHp);if(w!==bossBarW){bossBarW=w;$('bossfill').style.width=w+'%';$('bossbar').classList.toggle('rage',e.rage);}
+    bossUpT-=dt;if(player.pos.y>3&&!player.dead&&bossUpT<=0){bossUpT=12;toast('The giant Mechabot is on the GROUND FLOOR — head down the stairs or the lift!','warn');}
+    bossAmmoT-=dt;if(bossAmmoT<=0){bossAmmoT=1;if(!e.dying&&bossAmmoCount()<6){bossAmmoT=5;
+      const onG=player.pos.y<1.6&&player.pos.x>-17&&player.pos.z>-10;const n=3;let k=0;
+      for(let i=0;i<n;i++){const s=onG?bossFreeSpot(player.pos.x,player.pos.z,2.5,6,true):bossFreeSpot(e.pos.x,e.pos.z,7,14,true);if(s){k++;bossLater(i*.22,()=>bossDropProp(s[0],s[1],16));}}
+      if(k)toast('Crane drop! Fresh metal incoming — THROW it!','good');}}
+  }
+  updateBossArrow(e);
+}
+function updateBossArrow(e){
+  const el=$('bossarrow');if(e.phase!=='fight'||e.dying||player.dead){el.classList.add('hidden');return;}
+  _v.set(e.pos.x,e.pos.y+e.h*.55,e.pos.z).project(camera);let x=_v.x,y=_v.y;const behind=_v.z>1;if(behind){x=-x;y=-y;}
+  const up=player.pos.y>3;
+  if(!behind&&Math.abs(x)<.92&&Math.abs(y)<.88&&!up){el.classList.add('hidden');return;}
+  if(behind&&Math.abs(x)<.05&&Math.abs(y)<.05)y=-1;
+  const k=Math.max(Math.abs(x)/.8,Math.abs(y)/.72,behind?1e-6:1);if(k>1||behind){x/=k;y/=k;}y=Math.max(y,-.58);
+  el.classList.remove('hidden');el.style.transform=`translate(${((x+1)/2*innerWidth).toFixed(0)}px,${((1-y)/2*innerHeight).toFixed(0)}px)`;
+  const a=Math.atan2(x,y);el.firstChild.style.transform=`rotate(${a.toFixed(2)}rad)`;
+  const lbl=up?'BOSS ⬇ GROUND FLOOR':'GIANT MECHABOT';if(el.lastChild.textContent!==lbl)el.lastChild.textContent=lbl;
+}
+function bossFight(e,dt){
+  const pp=player.pos;e.flash-=dt;e.attackCd-=dt;e.los-=dt;e.stun-=dt;e.shootCd-=dt;e.quakeCd-=dt;if(e.tauntCd)e.tauntCd-=dt;
+  if(!e.rage&&e.hp<=e.maxHp/2){e.rage=true;e.speed=3.6;toast('The giant Mechabot is FURIOUS! Its cannon fires twice now!','warn');tone(50,1.2,'sawtooth',.14,25);}
+  const tx=pp.x-e.pos.x,tz=pp.z-e.pos.z,dist=Math.hypot(tx,tz),dy=pp.y-e.pos.y;
+  const onGround=!player.dead&&pp.y<1.6;
+  if(e.los<=0){e.los=.25+Math.random()*.1;e.canSee=false;
+    if(!player.dead&&dist<46){const o=_v.set(e.pos.x,e.pos.y+e.h*.72,e.pos.z);const d=_v2.set(pp.x,pp.y+.6,pp.z).sub(o);const L=d.length();d.divideScalar(L);e.canSee=raycastBoss(o,d,L)>=L-.3;}
+    if(player.crouch&&dist>3)e.canSee=e.canSee&&dist<7;}
+  if(e.burst>0){e.burstT-=dt;if(e.burstT<=0){e.burst=0;e.attack='shoot';fireBossShell(e);}}
+  let mx=0,mz=0,want=e.facing,turn=4;
+  if(e.stun>0){}
+  else if(e.windup>0){e.windup-=dt;want=Math.atan2(tx,tz);turn=e.attack==='saw'?2.2:e.attack==='shoot'?6:1.5;
+    if(e.attack==='slam'){const t=1-e.windup/e.windMax;const fx=Math.sin(e.facing),fz=Math.cos(e.facing);const px=e.pos.x+fx*1.2*BS,pz=e.pos.z+fz*1.2*BS;
+      bTele.visible=bTeleD.visible=true;bTele.position.set(px,.06,pz);bTele.scale.setScalar(13*(.25+.75*smooth(t)));bTele.material.opacity=.35+.4*Math.abs(Math.sin(time*14));bTeleD.position.set(px,.04,pz);bTeleD.scale.setScalar(2.4);bTeleD.material.opacity=.25+.2*t;}
+    if(e.windup<=0)bossAttack(e);}
+  else{
+    if(onGround&&dist<=e.range&&e.attackCd<=0){e.attack=Math.random()<.55?'saw':'slam';e.windup=e.windMax=e.attack==='saw'?.85:1.15;e.attackCd=e.rage?2.1:2.6;const v=distVol(e.pos,40);
+      if(e.attack==='saw')tone(55,.85,'sawtooth',.12*v,200);else{tone(90,1.1,'sawtooth',.09*v,260);toast('SLAM incoming — get ready to JUMP!','warn');}}
+    else if(onGround&&e.quakeCd<=0&&dist>9&&dist<30&&e.attackCd<=0){e.attack='quake';e.windup=e.windMax=1;e.quakeCd=rand(11,15);e.attackCd=1.6;tone(45,1,'sawtooth',.12*distVol(e.pos,40),110);}
+    else if(e.canSee&&e.shootCd<=0&&e.attackCd<=0&&(dist>8||!onGround)){e.attack='shoot';e.windup=e.windMax=.8;e.shootCd=onGround?rand(2.4,3.4):rand(1.9,2.7);e.attackCd=.9;tone(240,.8,'sine',.09*distVol(e.pos,45),1000);}
+    if(!player.dead){
+      let gx=pp.x,gz=pp.z,stop=e.range*.8;
+      if(!onGround&&!player.dead){const cx=4-pp.x,cz=10-pp.z,cl=Math.hypot(cx,cz)||1,k=Math.min(13,cl);gx=pp.x+cx/cl*k;gz=pp.z+cz/cl*k;} // stand back a bit for a better shot upstairs
+      if(!onGround||!bossIn(gx,gz,e.r)||bossBlocked(gx,gz,e.r-1)){const q=_v3.set(gx,0,gz);bossPushOut(q,e.r);gx=q.x;gz=q.z;stop=onGround?e.range*.6:3;}
+      if(e.wpT>0&&e.wp){e.wpT-=dt;gx=e.wp[0];gz=e.wp[1];stop=1;if(Math.hypot(gx-e.pos.x,gz-e.pos.z)<1.5)e.wpT=0;}
+      const gd=Math.hypot(gx-e.pos.x,gz-e.pos.z);
+      if(gd>stop){const [wx,wz]=bossPathPoint(e,gx,gz);const wd=Math.hypot(wx-e.pos.x,wz-e.pos.z)||1;mx=(wx-e.pos.x)/wd;mz=(wz-e.pos.z)/wd;}
+      want=(e.canSee||dist<12)?Math.atan2(tx,tz):(mx||mz)?Math.atan2(mx,mz):e.facing;
+      // stuck? wander to a random clear spot for a moment
+      if((mx||mz)&&e.windup<=0&&e.stun<=0){e.stuckT+=dt;if(e.stuckT>1.6){if(e.lastP.distanceTo(e.pos)<.8){for(let k=0;k<12;k++){const x=rand(BOSS_BOUNDS.x1,BOSS_BOUNDS.x2),z=rand(BOSS_BOUNDS.z1,BOSS_BOUNDS.z2);if(!bossBlocked(x,z,e.r+.5)){e.wp=[x,z];e.wpT=2.5;break;}}}e.stuckT=0;e.lastP.copy(e.pos);}}
+      else if(!(mx||mz)){e.stuckT=0;e.lastP.copy(e.pos);}
+    }else{const gd=Math.hypot(BOSS_LAND.x-e.pos.x,BOSS_LAND.z-e.pos.z);if(gd>2){const [wx,wz]=bossPathPoint(e,BOSS_LAND.x,BOSS_LAND.z);const wd=Math.hypot(wx-e.pos.x,wz-e.pos.z)||1;mx=(wx-e.pos.x)/wd*.5;mz=(wz-e.pos.z)/wd*.5;want=Math.atan2(mx,mz);}}
+  }
+  if(e.windup<=0||e.attack!=='slam')bTele.visible=bTeleD.visible=false;
+  const spd=e.speed*(e.windup>0?.15:1);
+  if(e.stun<=0){const k=1-Math.exp(-4*dt);e.vel.x=lerp(e.vel.x,mx*spd,k);e.vel.z=lerp(e.vel.z,mz*spd,k);}else{const f=Math.exp(-3*dt);e.vel.x*=f;e.vel.z*=f;}
+  e.pos.x+=e.vel.x*dt;e.pos.z+=e.vel.z*dt;e.pos.y=0;e.vel.y=0;e.grounded=true;
+  bossPushOut(e.pos,e.r);
+  bossKickProps(e);
+  e.facing=angLerp(e.facing,want,1-Math.exp(-turn*dt));
 }
 
 // ================= UPDATE: PICKUPS / STEAM / NPC =================
@@ -1661,7 +1929,7 @@ function tick(dt){
     time+=dt;if(!gameOver)playTime+=dt;
     updateMachines(dt);
     updatePlayer(dt);
-    if(!dialog){updateProps(dt);updateEnemies(dt);separate();updateProjectiles(dt);for(const f of tickHooks)f(dt);}
+    if(!dialog){updateProps(dt);updateEnemies(dt);separate();updateProjectiles(dt);updateBoss(dt);for(const f of tickHooks)f(dt);}
     updatePickups(dt);updateSteam(dt);updateNPCs(dt);updateInteract();updateHUD();updateHint();updateTouchUI();
   }else if(!started){time+=dt;updateMachines(dt);updateSteam(dt);}
   updatePool(smokePool,active||!started?dt:0);updatePool(sparkPool,active||!started?dt:0);updateDebris(active?dt:0);updateRings(active?dt:0);
@@ -1684,6 +1952,7 @@ window.__game={player,enemies,props,pickups,tk,colliders,get camYaw(){return cam
   teleport:(x,y,z)=>{player.pos.set(x,y,z);player.vel.set(0,0,0);},
   completeAll:()=>{for(const c of challenges)c.complete();},
   scrapAll:()=>{for(const e of enemies)if(e.type==='scrap'&&!e.dead)killEnemy(e,{x:0,z:1});}};
+__game.bossDbg={ent:bossE,blocked:bossBlocked,bounds:BOSS_BOUNDS,ammo:bossAmmoCount};
 </script>
 <!-- challenges: each registers itself through window.MLRE -->
 <!--CHALLENGES-->
