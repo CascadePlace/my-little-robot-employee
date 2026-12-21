@@ -3,7 +3,7 @@
 // lift them (telekinesis) and throw or drop them into the matching coloured bin.
 const G=window.MLRE;const {THREE,V3,scene,mat,mesh,box,props,addProp,setGlow,PROPNAME,addPickup,makeSign,makeHuman,tk,toast,tone,sparks,puff,makeCanvas,rand,clamp}=G;
 const c=G.registerChallenge({id:'sorting',name:'Rush-Hour Sorting',where:'Floor 2, west'});
-const Y=6,GOAL=10,TIME=90,PENALTY=5,MAXLIVE=3;
+const Y=6,GOAL=10,TIME=70,PENALTY=5,MAXLIVE=3;
 const COLS=[
   {key:'red',name:'SPROCKETS',one:'SPROCKET',hex:0xd8382b,css:'#d8382b',dk:'#7a1a12',x1:-32,x2:-28.2},
   {key:'blue',name:'GIZMOS',one:'GIZMO',hex:0x2f7be0,css:'#2f7be0',dk:'#123c78',x1:-28,x2:-24.3},
