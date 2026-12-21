@@ -26,6 +26,9 @@ canvas{display:block}
 @keyframes bump{50%{transform:scale(1.35)}}
 #objective{position:absolute;right:18px;top:16px;max-width:360px;background:rgba(10,14,20,.6);border:2px solid rgba(255,210,80,.7);border-radius:10px;padding:10px 14px;font-size:15px;line-height:1.35;text-shadow:0 1px 2px #000}
 #objective b{color:#ffd34d}
+#objective .ch{display:inline-block;font-size:.88em;opacity:.85}
+#objective .ch.done{color:#8dffa6;opacity:.75}
+#objective .ch.active{color:#fff;opacity:1}
 #crosshair{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.5)}
 #crosshair.tk{background:#4fe3ff;box-shadow:0 0 10px #4fe3ff}
 #charge{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;transform:rotate(-90deg)}
@@ -714,11 +717,15 @@ makeHuman(-8,6,-14.6,Math.PI*.8,{name:'Engineer Priya',skin:0xc68e5e,shirt:0xd8d
   "The control room on this floor got welded shut, but there's a duct on the east side you could crawl through.",
   "Stairs to Floor 3 are just over there. Manager Gearhart is waiting."]});
 makeHuman(-29.4,12,-2,Math.PI/2,{name:'Manager Gearhart',skin:0xf0c8a8,shirt:0x2a2f3a,pants:0x1e222a,hat:0xffffff,tie:true,
-  lines:()=>{const left=aliveCount();
-    if(left>0&&!metManager){metManager=true;return["Ah, there you are! Boltley, my new little robot employee.","I'm Manager Gearhart. Terrible first day, I know — every work-bot in my factory has gone rogue.",`There are ${left} rogue robots still loose. Scrap every last one of them!`,"Punch the small ones. For Mechabots, lift something heavy with your mind and THROW it — fully charged throws hit three times as hard.","Come back to my office once the floor is clear. There may be a promotion in it for you."];}
-    if(left>0)return[`Still ${left} rogue bot${left>1?'s':''} out there, Boltley. Chop chop!`,"Check every floor — the antenna platform across the catwalk too."];
-    return["Every rogue bot scrapped... MAGNIFICENT!",`And you grabbed ${player.bolts} bolts' worth of loot along the way. Don't spend it all at once.`,"Boltley, by the authority vested in me by the Boltworks Factory... you are EMPLOYEE OF THE MONTH!"];},
-  onEnd:()=>{if(aliveCount()===0)setTimeout(win,300);}});
+  lines:()=>{const left=scrapsLeft(),todo=challenges.filter(c=>c.state!=='done');
+    if(BOSS.defeated)return["You scrapped that GIANT Mechabot... MAGNIFICENT!",`And you grabbed ${player.bolts} bolts' worth of loot along the way. Don't spend it all at once.`,"Boltley, by the authority vested in me by the Boltworks Factory... you are EMPLOYEE OF THE MONTH!"];
+    if(BOSS.summoned)return["Did you HEAR that?! Something enormous just crashed onto the factory floor!","That's the giant Mechabot — the one running this whole robot rebellion.","Punching it won't work. Lift metal with your mind and THROW it. Fully charged throws hit hardest. Go!"];
+    if(!metManager){metManager=true;return["Ah, there you are! Boltley, my new little robot employee.","I'm Manager Gearhart. Terrible first day, I know — every work-bot in my factory has gone rogue.",`There are ${left} rogue Scrapbots loose. Scrap every last one of them!`,`My crew also left you ${challenges.length} job${challenges.length===1?'':'s'} around the factory — look for the challenge signs and finish them all.`,"Do all that and... well, whatever is behind this rebellion will HAVE to show itself. Be ready."];}
+    const out=[];if(left>0)out.push(`Still ${left} Scrapbot${left>1?'s':''} out there, Boltley. Chop chop!`);
+    if(todo.length)out.push('Challenges still to do: '+todo.map(c=>c.name+(c.where?' ('+c.where+')':'')).join(', ')+'.');
+    if(!out.length)out.push("Everything's done... so why is the floor shaking?");
+    return out;},
+  onEnd:()=>{if(BOSS.defeated)setTimeout(win,300);}});
 
 // ================= PICKUPS =================
 const pickups=[];
@@ -808,12 +815,18 @@ function makeBoltley(){
   const rim=mesh(new THREE.TorusGeometry(.2,.01,6,30),darkS);rim.rotation.x=Math.PI/2;rim.position.y=.545;body.add(rim);
   // wide hexagonal bolt head
   const head=new THREE.Group();head.position.y=1.12;body.add(head);
-  const hs=new THREE.Shape();hs.moveTo(-.23,0);hs.lineTo(-.16,-.1);hs.lineTo(.16,-.1);hs.lineTo(.23,0);hs.lineTo(.16,.1);hs.lineTo(-.16,.1);hs.closePath();
+  // regular (even) hexagon, a flat side facing forward
+  const HR=.2,HF=HR*Math.sqrt(3)/2; // corner radius, distance to the flat faces
+  const hs=new THREE.Shape();for(let i=0;i<6;i++){const a=i*Math.PI/3;i?hs.lineTo(Math.cos(a)*HR,Math.sin(a)*HR):hs.moveTo(Math.cos(a)*HR,Math.sin(a)*HR);}hs.closePath();
   const hg=new THREE.ExtrudeGeometry(hs,{depth:.19,bevelEnabled:true,bevelThickness:.008,bevelSize:.008,bevelSegments:1});hg.rotateX(-Math.PI/2);
   head.add(mesh(hg,steel));
+  // black face plate on the front flat
+  const faceM=new THREE.MeshStandardMaterial({color:0x050607,roughness:.35,metalness:.2});
+  const face=new THREE.Mesh(new THREE.BoxGeometry(HR-.012,.178,.006),faceM);face.position.set(0,.095,HF+.006);head.add(face);
   const eyes=[];
-  for(const s of [-1,1]){const e=new THREE.Mesh(new THREE.BoxGeometry(.045,.075,.012),eyeM);e.position.set(s*.122,.088,.111);head.add(e);eyes.push(e);}
-  const smile=new THREE.Mesh(new THREE.TorusGeometry(.028,.006,4,10,Math.PI),M.black);smile.rotation.z=Math.PI;smile.position.set(0,.055,.11);head.add(smile);
+  for(const s of [-1,1]){const e=new THREE.Mesh(new THREE.BoxGeometry(.045,.075,.012),eyeM);e.position.set(s*.052,.105,HF+.012);head.add(e);eyes.push(e);}
+  // the smile glows like the eyes so it still shows on the black face
+  const smile=new THREE.Mesh(new THREE.TorusGeometry(.028,.006,4,10,Math.PI),eyeM);smile.rotation.z=Math.PI;smile.position.set(0,.05,HF+.01);head.add(smile);
   const led=new THREE.Mesh(new THREE.BoxGeometry(.03,.012,.05),new THREE.MeshBasicMaterial({color:0x3dff8a}));led.position.set(-.12,.2,.06);head.add(led);
   const limbs={};
   // arms: collar on the shaft, short pin, ball shoulder, upper arm, elbow, forearm, wristband, hand
@@ -972,9 +985,36 @@ function makeMechabot(x,y,z){
   enemies.push(e);return e;
 }
 for(const [x,y,z] of [[8,0,10],[-14,0,6],[-27,0,0],[-6,0,-10],[14,0,-8],[24,0,-3],[-18,0,-22],[4,0,-20],[-22,6,-18],[0,6,-15],[10,6,-28],[20,6,-17],[-26,12,-16],[-22,12,6],[28,12,-19]])makeScrapbot(x,y,z);
-for(const [x,y,z] of [[16,0,9.5],[3,6,-26.5],[27,12,-26]])makeMechabot(x,y,z);
-const totalEnemies=enemies.length;
-function aliveCount(){let n=0;for(const e of enemies)if(!e.dead)n++;return n;}
+// (the three regular Mechabots were replaced by ONE giant boss Mechabot that
+//  only arrives once every Scrapbot is scrapped and every challenge is done)
+const totalEnemies=enemies.length; // Scrapbots
+function aliveCount(){let n=0;for(const e of enemies)if(!e.dead&&!e.dormant)n++;return n;}
+function scrapsLeft(){let n=0;for(const e of enemies)if(e.type==='scrap'&&!e.dead)n++;return n;}
+
+// ================= CHALLENGES & BOSS GATE =================
+// Each challenge registers itself with registerChallenge({id,name,where}) and calls
+// c.complete() when finished. When every Scrapbot is scrapped AND every challenge is
+// complete, the boss gate opens and summonBoss() runs.
+const challenges=[];
+const tickHooks=[];
+const BOSS={summoned:false,defeated:false,ent:null};
+function registerChallenge(def){
+  const c={id:def.id,name:def.name,where:def.where||'',state:'todo',progress:'',reward:def.reward||'',
+    start(){if(c.state==='todo'){c.state='active';toast('Challenge started: '+c.name,'');}},
+    setProgress(t){c.progress=t||'';},
+    complete(msg){if(c.state==='done')return;c.state='done';c.progress='';toast('CHALLENGE COMPLETE: '+c.name+(msg?' — '+msg:''),'gold');sfx.win();setTimeout(checkBossGate,1200);},
+    reset(){if(c.state!=='done'){c.state='todo';c.progress='';}}};
+  challenges.push(c);return c;
+}
+function challengesDone(){return challenges.every(c=>c.state==='done');}
+function checkBossGate(){
+  if(BOSS.summoned||scrapsLeft()>0||!challengesDone())return;
+  BOSS.summoned=true;
+  summonBoss();
+}
+// replaced by the boss implementation (see BOSS MECHABOT section)
+let summonBoss=function(){toast('Something BIG is coming...','warn');};
+function onTick(fn){tickHooks.push(fn);}
 
 // ================= PLAYER STATE =================
 const player={pos:new V3(0,0,22.5),vel:new V3(),ext:new V3(),r:.3,h:1.3,hp:100,maxHp:100,bolts:0,chips:0,grounded:false,wasGrounded:false,groundCol:null,solidProps:true,canStep:true,bounce:0,crouch:false,onLadder:false,ladderCd:0,inv:0,knockT:0,punchCd:0,punchT:0,punchArm:0,punchHit:-1,coyote:0,facing:Math.PI,dead:false,checkpoint:new V3(0,0,22.5),walk:0,blink:2};
@@ -1000,8 +1040,15 @@ function updateHUD(){
   if(player.hp!==lastHp){lastHp=player.hp;$('hpfill').style.width=Math.max(0,player.hp)+'%';$('hpfill').classList.toggle('low',player.hp<=30);}
   if(player.bolts!==lastBolts){lastBolts=player.bolts;$('bolts').textContent=player.bolts;bump('boltsBox');}
   if(player.chips!==lastChips){lastChips=player.chips;$('chips').textContent=player.chips;bump('chipsBox');}
-  const left=aliveCount();
-  const o=left>0?`<b>OBJECTIVE</b><br>Scrap the rogue robots: <b>${left}</b> / ${totalEnemies} left${metManager?'':'<br>Report to Manager Gearhart (Floor 3 office)'}`:`<b>OBJECTIVE</b><br>All rogue bots scrapped! Report to <b>Manager Gearhart</b> in the Floor 3 office.`;
+  let o='<b>OBJECTIVE</b><br>';
+  if(BOSS.defeated)o+='Giant Mechabot scrapped! Report to <b>Manager Gearhart</b> in the Floor 3 office.';
+  else if(BOSS.summoned)o+='<b>BOSS:</b> Scrap the <b>giant Mechabot</b>!<br>Lift metal and THROW it — charge for big hits.';
+  else{const left=scrapsLeft();
+    o+=left>0?`Scrap the Scrapbots: <b>${left}</b> / ${totalEnemies} left`:'All Scrapbots scrapped ✔';
+    const done=challenges.filter(c=>c.state==='done').length;
+    if(challenges.length){o+=`<br>Challenges: <b>${done}</b> / ${challenges.length}`;
+      for(const c of challenges)o+=`<br><span class="ch ${c.state}">${c.state==='done'?'✔':c.state==='active'?'▸':'○'} ${c.name}${c.state==='active'&&c.progress?' — '+c.progress:''}</span>`;}
+    if(!metManager)o+='<br>Report to Manager Gearhart (Floor 3 office)';}
   if(o!==lastObj){lastObj=o;$('objective').innerHTML=o;}
 }
 let hurtT=0;
@@ -1151,7 +1198,7 @@ function doPunchHit(){
   const fx=Math.sin(player.facing),fz=Math.cos(player.facing);
   const ox=player.pos.x,oz=player.pos.z,oy=player.pos.y+(player.crouch?.3:.7);
   let hit=false;
-  for(const e of enemies){if(e.dead)continue;const tx=e.pos.x-ox,tz=e.pos.z-oz,d=Math.hypot(tx,tz);if(d>1.05+e.r)continue;if(d>.01&&(tx*fx+tz*fz)/d<.3)continue;const ty=(e.pos.y+e.h/2)-oy;if(Math.abs(ty)>e.h/2+.6)continue;
+  for(const e of enemies){if(e.dead||e.dormant)continue;const tx=e.pos.x-ox,tz=e.pos.z-oz,d=Math.hypot(tx,tz);if(d>1.05+e.r)continue;if(d>.01&&(tx*fx+tz*fz)/d<.3)continue;const ty=(e.pos.y+e.h/2)-oy;if(Math.abs(ty)>e.h/2+.6)continue;
     hit=true;const hp=_v.set(e.pos.x-fx*e.r,oy,e.pos.z-fz*e.r);
     if(e.type==='mecha'){sparks(hp,18,0xffe080,7);sfx.clang(1);e.flash=.08;player.vel.x=-fx*7;player.vel.z=-fz*7;player.knockT=.2;shake=.25;
       if(e.tauntCd<=0){toast('CLANG! Too tough to punch — throw metal at it! (Right-click)','warn');e.tauntCd=4;}}
@@ -1179,7 +1226,7 @@ function rightUp(){
 }
 function aimPoint(){
   const o=camera.position;let t=raycastWorld(o,camFwd,90);let best=null,ba=.12;
-  for(const e of enemies){if(e.dead)continue;_v.set(e.pos.x,e.pos.y+e.h*.5,e.pos.z).sub(o);const d=_v.length();if(d>40)continue;const a=Math.acos(clamp(_v.dot(camFwd)/d,-1,1));if(a<ba){const lt=raycastWorld(o,_v.clone().divideScalar(d),d);if(lt>=d-1){ba=a;best=e;}}}
+  for(const e of enemies){if(e.dead||e.dormant)continue;_v.set(e.pos.x,e.pos.y+e.h*.5,e.pos.z).sub(o);const d=_v.length();if(d>40)continue;const a=Math.acos(clamp(_v.dot(camFwd)/d,-1,1));if(a<ba){const lt=raycastWorld(o,_v.clone().divideScalar(d),d);if(lt>=d-1){ba=a;best=e;}}}
   if(best)return new V3(best.pos.x,best.pos.y+best.h*.5,best.pos.z);
   return o.clone().addScaledVector(camFwd,t);
 }
@@ -1213,9 +1260,10 @@ function killEnemy(e,dir){
   for(let i=0;i<n;i++){const a=rand(0,6.28);addPickup(Math.random()<.5?'nut':'bolt',c.x,e.pos.y+.3,c.z,new V3(Math.cos(a)*rand(1.5,3.5),rand(5,8),Math.sin(a)*rand(1.5,3.5)));}
   if(e.type==='mecha'){addPickup('chip',c.x,e.pos.y+.5,c.z,new V3(0,9,0));toast('MECHABOT SCRAPPED!','gold');}
   else{const s=addProp('scrap',e.pos.x,e.pos.y+.3,e.pos.z);s.vel.set((dir?dir.x:0)*3,5,(dir?dir.z:0)*3);}
-  const left=aliveCount();
-  if(left===0){toast('All rogue robots scrapped! Report to Manager Gearhart.','good');sfx.win();}
-  else if(left%5===0||left<=3)toast(`${left} rogue bot${left>1?'s':''} left`,'');
+  if(e.type==='scrap'){const left=scrapsLeft();
+    if(left===0){toast(challengesDone()?'All Scrapbots scrapped!':'All Scrapbots scrapped! Finish the challenges to continue.','good');sfx.win();setTimeout(checkBossGate,1200);}
+    else if(left%5===0||left<=3)toast(`${left} Scrapbot${left>1?'s':''} left`,'');}
+  if(e.boss){BOSS.defeated=true;toast('THE GIANT MECHABOT IS DOWN! Report to Manager Gearhart.','good');sfx.win();}
 }
 function damageEnemy(e,dmg,dir,from){
   if(e.dead)return;e.hp-=dmg;e.flash=.15;e.stun=e.type==='mecha'?.5:.6;
@@ -1238,7 +1286,7 @@ function updateMachines(dt){
     if(y>c.bottom+.3)c.slammed=false;
     if(desc){
       if(ov(player,player.pos.x,player.pos.y,player.pos.z,c.col)&&!player.dead)hurtPlayer(25,player.pos.x<c.cx?-1:1,0,9);
-      for(const e of enemies)if(!e.dead&&ov(e,e.pos.x,e.pos.y,e.pos.z,c.col)&&!e.crushCd){e.crushCd=1;damageEnemy(e,e.type==='mecha'?2:3,{x:e.pos.x<c.cx?-1:1,z:0},_v2.set(e.pos.x,e.pos.y+e.h,e.pos.z).clone());}
+      for(const e of enemies)if(!e.dead&&!e.dormant&&ov(e,e.pos.x,e.pos.y,e.pos.z,c.col)&&!e.crushCd){e.crushCd=1;damageEnemy(e,e.type==='mecha'?2:3,{x:e.pos.x<c.cx?-1:1,z:0},_v2.set(e.pos.x,e.pos.y+e.h,e.pos.z).clone());}
     }
   }
   for(const e of enemies)if(e.crushCd){e.crushCd-=dt;if(e.crushCd<=0)e.crushCd=0;}
@@ -1352,7 +1400,7 @@ function updateProps(dt){
     else{p.obj.rotation.x=lerp(p.obj.rotation.x,Math.round(p.obj.rotation.x/(Math.PI/2))*(Math.PI/2),.2);p.obj.rotation.z=lerp(p.obj.rotation.z,Math.round(p.obj.rotation.z/(Math.PI/2))*(Math.PI/2),.2);p.spin.multiplyScalar(.9);}
     if(p.thrown){p.thrownT+=dt;
       const sp=p.vel.length();
-      for(const e of enemies){if(e.dead)continue;const dx=e.pos.x-p.pos.x,dz=e.pos.z-p.pos.z,rr=e.r+p.r+.15;if(dx*dx+dz*dz>rr*rr)continue;const dy=(e.pos.y+e.h/2)-(p.pos.y+p.h/2);if(Math.abs(dy)>(e.h+p.h)/2+.1)continue;
+      for(const e of enemies){if(e.dead||e.dormant)continue;const dx=e.pos.x-p.pos.x,dz=e.pos.z-p.pos.z,rr=e.r+p.r+.15;if(dx*dx+dz*dz>rr*rr)continue;const dy=(e.pos.y+e.h/2)-(p.pos.y+p.h/2);if(Math.abs(dy)>(e.h+p.h)/2+.1)continue;
         const dmg=e.type==='mecha'?1+Math.floor(p.power*2.01):3;damageEnemy(e,dmg,{x:p.vel.x,z:p.vel.z},_v.set(p.pos.x,p.pos.y+p.h/2,p.pos.z).clone());
         p.vel.x*=-.25;p.vel.z*=-.25;p.vel.y=3;p.thrown=false;break;}
       if(p.thrownT>2.5||(p.thrownT>.15&&sp<4&&preSp<4))p.thrown=false;
@@ -1369,7 +1417,7 @@ function angLerp(a,b,t){let d=b-a;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)
 function updateEnemies(dt){
   const pp=player.pos;
   for(const e of enemies){
-    if(e.dead)continue;
+    if(e.dead||e.dormant)continue;
     e.flash-=dt;e.attackCd-=dt;e.los-=dt;e.stun-=dt;if(e.tauntCd)e.tauntCd-=dt;
     const tx=pp.x-e.pos.x,tz=pp.z-e.pos.z,dist=Math.hypot(tx,tz),dy=pp.y-e.pos.y;
     if(e.los<=0){e.los=.25+Math.random()*.1;e.canSee=false;
@@ -1494,7 +1542,7 @@ function animateEnemy(e,dt){
   if(show){const top=_v.set(e.pos.x,e.pos.y+e.h+(e.type==='mecha'?.65:.35),e.pos.z);e.bar.bg.position.copy(top);const right=_v2.set(Math.cos(camYaw),0,-Math.sin(camYaw));const w=e.type==='mecha'?1.3:.8;e.bar.bg.scale.set(w+.06,.13,1);e.bar.fg.scale.set(w*e.hp/e.maxHp,.08,1);e.bar.fg.position.copy(top).addScaledVector(right,-w/2);}
 }
 function separate(){
-  const all=enemies.filter(e=>!e.dead);
+  const all=enemies.filter(e=>!e.dead&&!e.dormant);
   for(let i=0;i<all.length;i++){const a=all[i];
     for(let j=i+1;j<all.length;j++){const b=all[j];if(Math.abs(a.pos.y-b.pos.y)>1.5)continue;const dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,d=Math.hypot(dx,dz),m=a.r+b.r;if(d<m&&d>1e-4){const k=(m-d)/2/d;a.pos.x-=dx*k;a.pos.z-=dz*k;b.pos.x+=dx*k;b.pos.z+=dz*k;}}
     if(!player.dead&&Math.abs(a.pos.y-player.pos.y)<Math.max(a.h,player.h)){const dx=player.pos.x-a.pos.x,dz=player.pos.z-a.pos.z,d=Math.hypot(dx,dz),m=a.r+player.r;if(d<m&&d>1e-4){const k=(m-d)/d;player.pos.x+=dx*k*.7;player.pos.z+=dz*k*.7;a.pos.x-=dx*k*.3;a.pos.z-=dz*k*.3;}}
@@ -1596,7 +1644,7 @@ function updateHint(){
 
 // ================= WIN =================
 function win(){if(won)return;won=true;sfx.win();const m=Math.floor(playTime/60),s=Math.floor(playTime%60);
-  $('winstats').innerHTML=`Rogue robots scrapped: <b>${totalEnemies}</b><br>Bolts collected: <b>${player.bolts}</b> &nbsp;·&nbsp; Golden microchips: <b>${player.chips}</b> / 10<br>Shift time: <b>${m}m ${s<10?'0':''}${s}s</b>`;
+  $('winstats').innerHTML=`Rogue robots scrapped: <b>${totalEnemies+(BOSS.defeated?1:0)}</b> &nbsp;·&nbsp; Challenges: <b>${challenges.filter(c=>c.state==='done').length}</b> / ${challenges.length}<br>Bolts collected: <b>${player.bolts}</b> &nbsp;·&nbsp; Golden microchips: <b>${player.chips}</b> / 10<br>Shift time: <b>${m}m ${s<10?'0':''}${s}s</b>`;
   $('win').classList.remove('hidden');if(document.pointerLockElement)document.exitPointerLock();}
 
 // ================= LOOP =================
@@ -1613,7 +1661,7 @@ function tick(dt){
     time+=dt;if(!gameOver)playTime+=dt;
     updateMachines(dt);
     updatePlayer(dt);
-    if(!dialog){updateProps(dt);updateEnemies(dt);separate();updateProjectiles(dt);}
+    if(!dialog){updateProps(dt);updateEnemies(dt);separate();updateProjectiles(dt);for(const f of tickHooks)f(dt);}
     updatePickups(dt);updateSteam(dt);updateNPCs(dt);updateInteract();updateHUD();updateHint();updateTouchUI();
   }else if(!started){time+=dt;updateMachines(dt);updateSteam(dt);}
   updatePool(smokePool,active||!started?dt:0);updatePool(sparkPool,active||!started?dt:0);updateDebris(active?dt:0);updateRings(active?dt:0);
@@ -1625,7 +1673,19 @@ function tick(dt){
 }
 for(const e of enemies)animateEnemy(e,0);
 requestAnimationFrame(loop);
-window.__game={player,enemies,props,pickups,tk,colliders,get camYaw(){return camYaw;},set camYaw(v){camYaw=v;},get camPitch(){return camPitch;},set camPitch(v){camPitch=v;},keys,start:()=>$('play').onclick(),step:(n,dt=1/60)=>{for(let i=0;i<n;i++)tick(dt);},state:()=>({paused,locked,lockFailed,started,dialog:!!dialog,alive:aliveCount(),time}),setLockFailed:()=>{lockFailed=true;paused=false;$('pause').classList.add('hidden');},touch,enableTouch,get touchMode(){return touchMode;},projectiles,punch,rightDown,rightUp,toggleCrouch,interact,advanceDialog,elev,crushers,steams};
+// ================= MODDING API (used by challenges/*.js) =================
+window.MLRE={THREE,V3,scene,camera,M,T,mat,mesh,box,boxGeo,colliders,props,addProp,setGlow,wakeProps,PROPNAME,pickups,addPickup,coinLine,
+  makeSign,makeHuman,interactables,npcs,player,tk,enemies,makeScrapbot,makeMechabot,damageEnemy,killEnemy,hurtPlayer,toast,sfx,tone,noise,
+  sparks,puff,shockwave,spawnDebris,pointLight,pipe,railing,tex,makeCanvas,raycastWorld,groundBelow,rand,lerp,clamp,ventMouths,ladders,steams,crushers,conveyors,elev,
+  registerChallenge,challenges,onTick,checkBossGate,scrapsLeft,aliveCount,BOSS,
+  get time(){return time;},get dialog(){return dialog;},get shake(){return shake;},set shake(v){shake=v;},
+  get summonBoss(){return summonBoss;},set summonBoss(f){summonBoss=f;}};
+window.__game={player,enemies,props,pickups,tk,colliders,get camYaw(){return camYaw;},set camYaw(v){camYaw=v;},get camPitch(){return camPitch;},set camPitch(v){camPitch=v;},keys,start:()=>$('play').onclick(),step:(n,dt=1/60)=>{for(let i=0;i<n;i++)tick(dt);},state:()=>({paused,locked,lockFailed,started,dialog:!!dialog,alive:aliveCount(),time}),setLockFailed:()=>{lockFailed=true;paused=false;$('pause').classList.add('hidden');},touch,enableTouch,get touchMode(){return touchMode;},projectiles,punch,rightDown,rightUp,toggleCrouch,interact,advanceDialog,elev,crushers,steams,challenges,BOSS,checkBossGate,scrapsLeft,
+  teleport:(x,y,z)=>{player.pos.set(x,y,z);player.vel.set(0,0,0);},
+  completeAll:()=>{for(const c of challenges)c.complete();},
+  scrapAll:()=>{for(const e of enemies)if(e.type==='scrap'&&!e.dead)killEnemy(e,{x:0,z:1});}};
 </script>
+<!-- challenges: each registers itself through window.MLRE -->
+<!--CHALLENGES-->
 </body>
 </html>
