@@ -11,6 +11,8 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#15181d;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#fff;user-select:none}
 canvas{display:block}
 .hidden{display:none!important}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:60;transition:opacity .7s}
+#fade.on{opacity:1}
 #hud{position:fixed;inset:0;pointer-events:none}
 #stats{position:absolute;left:18px;top:16px;display:flex;flex-direction:column;gap:8px;text-shadow:0 2px 3px #000}
 .hprow{display:flex;align-items:center;gap:14px}
@@ -160,6 +162,7 @@ body.dlg .tb,body.dlg #joy{display:none}
 </head>
 <body>
 <div id="vignette"></div>
+<div id="fade"></div>
 <div id="hud" class="hidden">
   <div id="stats">
     <div class="hprow"><span class="lbl">POWER</span><div class="battery"><div id="hpfill"></div></div></div>
@@ -193,6 +196,7 @@ body.dlg .tb,body.dlg #joy{display:none}
   <div class="card">
     <div class="logo">MY LITTLE<span>ROBOT EMPLOYEE</span></div>
     <p class="tag" id="tagline">You are <b>Boltley</b> — a little bolt with arms, legs and a big magnetic mind. It's your first day at the Boltworks Factory and the work-bots have gone haywire. Clock in and clean up!</p>
+    <button class="big hidden" id="continue">CONTINUE ▸</button>
     <button class="big" id="play">CLOCK IN ▸</button>
     <div class="controls" id="ctrls">
       <div><span class="k">W A S D</span> Move</div>
@@ -463,6 +467,7 @@ function shockwave(pos,radius,color=0xffa040){const m=new THREE.Mesh(new THREE.R
 function updateRings(dt){for(let i=rings.length-1;i>=0;i--){const r=rings[i];r.t+=dt;const k=r.t/.45;r.m.scale.setScalar(.3+k*r.r);r.m.material.opacity=1-k;if(k>=1){scene.remove(r.m);r.m.geometry.dispose();r.m.material.dispose();rings.splice(i,1);}}}
 
 // ================= LEVEL =================
+const _sceneMark=scene.children.length;
 const ladders=[], crushers=[], conveyors=[], gears=[], spinners=[], steams=[], ambientSteam=[], interactables=[], ventMouths=[], cargo=[], arms=[], lights=[];
 
 function gearGeo(r,teeth,depth){const s=new THREE.Shape();const n=teeth*4;for(let i=0;i<n;i++){const a=i/n*Math.PI*2;const rr=(i%4<2)?r:r*.82;const x=Math.cos(a)*rr,y=Math.sin(a)*rr;i?s.lineTo(x,y):s.moveTo(x,y);}s.closePath();
@@ -1019,7 +1024,7 @@ for(const [x,y,z] of [[8,0,10],[-14,0,6],[-27,0,0],[-6,0,-10],[14,0,-8],[24,0,-3
 // (the three regular Mechabots were replaced by ONE giant boss Mechabot that
 //  only arrives once every Scrapbot is scrapped and every challenge is done)
 const totalEnemies=enemies.length; // Scrapbots
-function aliveCount(){let n=0;for(const e of enemies)if(!e.dead&&!e.dormant)n++;return n;}
+function aliveCount(){let n=0;for(const e of enemies)if(!e.dead&&!e.dormant&&!e.away)n++;return n;}
 function scrapsLeft(){let n=0;for(const e of enemies)if(e.type==='scrap'&&!e.dead)n++;return n;}
 
 // ================= CHALLENGES & BOSS GATE =================
@@ -1030,14 +1035,14 @@ const challenges=[];
 const tickHooks=[];
 const BOSS={summoned:false,defeated:false,ent:null};
 function registerChallenge(def){
-  const c={id:def.id,name:def.name,where:def.where||'',state:'todo',progress:'',reward:def.reward||'',
+  const c={id:def.id,name:def.name,where:def.where||'',state:save.done.includes(def.id)?'done':'todo',progress:'',reward:def.reward||'',region:def.region||'tutorial',kind:def.kind||'side',
     start(){if(c.state==='todo'){c.state='active';toast('Challenge started: '+c.name,'');}},
     setProgress(t){c.progress=t||'';},
-    complete(msg){if(c.state==='done')return;c.state='done';c.progress='';toast('CHALLENGE COMPLETE: '+c.name+(msg?' — '+msg:''),'gold');sfx.win();setTimeout(checkBossGate,1200);},
+    complete(msg){if(c.state==='done')return;c.state='done';if(!save.done.includes(c.id)){save.done.push(c.id);saveGame();}c.progress='';toast('CHALLENGE COMPLETE: '+c.name+(msg?' — '+msg:''),'gold');sfx.win();setTimeout(checkBossGate,1200);},
     reset(){if(c.state!=='done'){c.state='todo';c.progress='';}}};
   challenges.push(c);return c;
 }
-function challengesDone(){return challenges.every(c=>c.state==='done');}
+function challengesDone(){return challenges.filter(c=>c.region==='tutorial').every(c=>c.state==='done');}
 function checkBossGate(){
   if(BOSS.summoned||scrapsLeft()>0||!challengesDone())return;
   BOSS.summoned=true;
@@ -1046,6 +1051,48 @@ function checkBossGate(){
 // replaced by the boss implementation (see BOSS MECHABOT section)
 let summonBoss=function(){toast('Something BIG is coming...','warn');};
 function onTick(fn){tickHooks.push(fn);}
+
+// ================= SAVE =================
+const SAVE_KEY='mlre.save.v1';
+let save={};try{save=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')||{};}catch(e){save={};}
+save.done=save.done||[];save.flags=save.flags||{};
+function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(e){}}
+function setFlag(k,v=true){save.flags[k]=v;saveGame();}
+function getFlag(k){return save.flags[k];}
+
+// ================= REGIONS (levels) =================
+// Every level is a region far apart in the same scene (camera.far is 220 m, so
+// other regions are never drawn). A region: {id,name,origin:V3,spawn:V3,facing,
+// env:{background,fog:{color,near,far},hemi:{sky,ground,intensity},sun:{color,intensity,offset:V3},exposure},
+// root:THREE.Group (shown only while you are there), objects:[] (extra objects to show/hide),
+// objective():html, onEnter(from), onExit(to), onTick(dt), killY, autoCheckpoint}
+const regions={};let curRegion='tutorial',regionLock=false;
+scene.add(sun.target);
+function defineRegion(r){r.objects=r.objects||[];regions[r.id]=r;if(r.root&&!r.root.parent)scene.add(r.root);if(r.id!==curRegion)setRegionVisible(r.id,false);return r;}
+function setRegionVisible(id,v){const r=regions[id];if(!r)return;if(r.root)r.root.visible=v;
+  for(const o of r.objects){if(!v){if(o.userData._rv===undefined)o.userData._rv=o.visible;o.visible=false;}else{if(o.userData._rv!==undefined){o.visible=o.userData._rv;delete o.userData._rv;}}}}
+function applyEnv(r){const e=r.env||{};
+  scene.background=e.background!==undefined?e.background:new THREE.Color(0x1b2027);
+  const f=e.fog||{color:0x1b2027,near:30,far:85};scene.fog=new THREE.Fog(f.color,f.near,f.far);
+  const h=e.hemi||{sky:0xcfe0ff,ground:0x4a3a2a,intensity:.55};hemi.color.setHex(h.sky);hemi.groundColor.setHex(h.ground);hemi.intensity=h.intensity;hemi.userData.base=h.intensity;
+  const su=e.sun||{color:0xfff0dd,intensity:1.9,offset:new V3(22,45,12)};sun.color.setHex(su.color);sun.intensity=su.intensity;
+  sun.position.copy(r.origin).add(su.offset||new V3(22,45,12));sun.target.position.copy(r.origin);sun.target.updateMatrixWorld();
+  renderer.toneMappingExposure=e.exposure??1.05;}
+function fade(on,ms=600){const f=$('fade');f.style.transitionDuration=ms+'ms';f.classList.toggle('on',on);}
+// go to a region; spawn/facing default to the region's own. With fade:false it switches instantly.
+function goToRegion(id,o={}){const to=regions[id];if(!to){console.warn('no region',id);return;}
+  const doSwitch=()=>{const from=curRegion,R0=regions[from];if(R0&&R0.onExit)R0.onExit(id);
+    setRegionVisible(from,false);curRegion=id;setRegionVisible(id,true);applyEnv(to);
+    for(const e of enemies)e.away=(e.region||'tutorial')!==id;
+    dropHeld();const sp=o.spawn||to.spawn||to.origin;player.pos.copy(sp);player.vel.set(0,0,0);player.checkpoint.copy(sp);player.crouch=false;player.h=1.3;player.onLadder=false;
+    const fc=o.facing??to.facing??0;player.facing=fc;camYaw=fc+Math.PI;camPivot.copy(sp);
+    if(id!=='tutorial'){save.region=id;saveGame();}
+    if(to.onEnter)to.onEnter(from);if(o.onArrive)o.onArrive();lastObj='';};
+  if(o.fade===false){doSwitch();return;}
+  regionLock=true;fade(true,o.ms||700);
+  setTimeout(()=>{doSwitch();setTimeout(()=>{fade(false,o.ms||700);regionLock=false;if(to.name&&!o.quiet)toast(to.name,'gold');},o.hold||450);},o.ms||700);}
+// the factory is the tutorial region (its objects are collected at the end of the script)
+defineRegion({id:'tutorial',name:'Boltworks Factory — Tutorial',origin:new V3(0,0,0),spawn:new V3(0,0,22.5),facing:Math.PI});
 
 // ================= PLAYER STATE =================
 const player={pos:new V3(0,0,22.5),vel:new V3(),ext:new V3(),r:.3,h:1.3,hp:100,maxHp:100,bolts:0,chips:0,grounded:false,wasGrounded:false,groundCol:null,solidProps:true,canStep:true,bounce:0,crouch:false,onLadder:false,ladderCd:0,inv:0,knockT:0,punchCd:0,punchT:0,punchArm:0,punchHit:-1,coyote:0,facing:Math.PI,dead:false,checkpoint:new V3(0,0,22.5),walk:0,blink:2};
@@ -1072,6 +1119,7 @@ function updateHUD(){
   if(player.bolts!==lastBolts){lastBolts=player.bolts;$('bolts').textContent=player.bolts;bump('boltsBox');}
   if(player.chips!==lastChips){lastChips=player.chips;$('chips').textContent=player.chips;bump('chipsBox');}
   let o='<b>OBJECTIVE</b><br>';
+  if(curRegion!=='tutorial'){const R=regions[curRegion];o=R&&R.objective?R.objective():o;if(o!==lastObj){lastObj=o;$('objective').innerHTML=o;}return;}
   if(BOSS.defeated)o+='Giant Mechabot scrapped! Report to <b>Manager Gearhart</b> in the Floor 3 office.';
   else if(BOSS.summoned)o+='<b>BOSS:</b> Scrap the <b>giant Mechabot</b>!<br>Lift metal and THROW it — charge for big hits.';
   else{const left=scrapsLeft();
@@ -1229,7 +1277,7 @@ function doPunchHit(){
   const fx=Math.sin(player.facing),fz=Math.cos(player.facing);
   const ox=player.pos.x,oz=player.pos.z,oy=player.pos.y+(player.crouch?.3:.7);
   let hit=false;
-  for(const e of enemies){if(e.dead||e.dormant)continue;const tx=e.pos.x-ox,tz=e.pos.z-oz,d=Math.hypot(tx,tz);if(d>1.05+e.r)continue;if(d>.01&&(tx*fx+tz*fz)/d<.3)continue;const ty=(e.pos.y+e.h/2)-oy;if(Math.abs(ty)>e.h/2+.6)continue;
+  for(const e of enemies){if(e.dead||e.dormant||e.away)continue;const tx=e.pos.x-ox,tz=e.pos.z-oz,d=Math.hypot(tx,tz);if(d>1.05+e.r)continue;if(d>.01&&(tx*fx+tz*fz)/d<.3)continue;const ty=(e.pos.y+e.h/2)-oy;if(Math.abs(ty)>e.h/2+.6)continue;
     hit=true;const hp=_v.set(e.pos.x-fx*e.r,oy,e.pos.z-fz*e.r);
     if(e.type==='mecha'){sparks(hp,18,0xffe080,7);sfx.clang(1);e.flash=.08;player.vel.x=-fx*7;player.vel.z=-fz*7;player.knockT=.2;shake=.25;
       if(e.tauntCd<=0){toast(e.boss?BOSS_PUNCH[Math.floor(Math.random()*BOSS_PUNCH.length)]:'CLANG! Too tough to punch — throw metal at it! (Right-click)','warn');e.tauntCd=4;}}
@@ -1257,7 +1305,7 @@ function rightUp(){
 }
 function aimPoint(){
   const o=camera.position;let t=raycastWorld(o,camFwd,90);let best=null,ba=.12;
-  for(const e of enemies){if(e.dead||e.dormant)continue;_v.set(e.pos.x,e.pos.y+e.h*.5,e.pos.z).sub(o);const d=_v.length();if(d>40)continue;const a=Math.acos(clamp(_v.dot(camFwd)/d,-1,1));if(a<ba){const lt=raycastWorld(o,_v.clone().divideScalar(d),d);if(lt>=d-1){ba=a;best=e;}}}
+  for(const e of enemies){if(e.dead||e.dormant||e.away)continue;_v.set(e.pos.x,e.pos.y+e.h*.5,e.pos.z).sub(o);const d=_v.length();if(d>40)continue;const a=Math.acos(clamp(_v.dot(camFwd)/d,-1,1));if(a<ba){const lt=raycastWorld(o,_v.clone().divideScalar(d),d);if(lt>=d-1){ba=a;best=e;}}}
   if(best)return new V3(best.pos.x,best.pos.y+best.h*.5,best.pos.z);
   return o.clone().addScaledVector(camFwd,t);
 }
@@ -1283,6 +1331,7 @@ function hurtPlayer(dmg,dx,dz,knock=6){
 function die(){player.dead=true;gameOver=true;dropHeld();$('dead').classList.remove('hidden');sfx.boom();puff(_v.set(player.pos.x,player.pos.y+.6,player.pos.z),14,0x777777,1.2);bolt.g.visible=false;
   setTimeout(()=>{player.pos.copy(player.checkpoint);player.vel.set(0,0,0);player.hp=player.maxHp;player.dead=false;gameOver=false;player.crouch=false;player.h=1.3;player.inv=2;bolt.g.visible=true;$('dead').classList.add('hidden');toast('Rebooted! Power restored.','good');},2600);}
 function killEnemy(e,dir){
+  if(e.onKill){if(e.dead)return;e.dead=true;e.g.visible=false;if(e.bar){e.bar.bg.visible=e.bar.fg.visible=false;}e.onKill(e,dir);return;}
   if(e.boss&&!e.finalBlast){startBossDeath(e,dir);return;}
   if(e.boss){bossFinalBlast(e);return;}
   e.dead=true;e.g.visible=false;e.bar.bg.visible=e.bar.fg.visible=false;
@@ -1319,7 +1368,7 @@ function updateMachines(dt){
     if(y>c.bottom+.3)c.slammed=false;
     if(desc){
       if(ov(player,player.pos.x,player.pos.y,player.pos.z,c.col)&&!player.dead)hurtPlayer(25,player.pos.x<c.cx?-1:1,0,9);
-      for(const e of enemies)if(!e.dead&&!e.dormant&&ov(e,e.pos.x,e.pos.y,e.pos.z,c.col)&&!e.crushCd){e.crushCd=1;damageEnemy(e,e.type==='mecha'?2:3,{x:e.pos.x<c.cx?-1:1,z:0},_v2.set(e.pos.x,e.pos.y+e.h,e.pos.z).clone());}
+      for(const e of enemies)if(!e.dead&&!e.dormant&&!e.away&&ov(e,e.pos.x,e.pos.y,e.pos.z,c.col)&&!e.crushCd){e.crushCd=1;damageEnemy(e,e.type==='mecha'?2:3,{x:e.pos.x<c.cx?-1:1,z:0},_v2.set(e.pos.x,e.pos.y+e.h,e.pos.z).clone());}
     }
   }
   for(const e of enemies)if(e.crushCd){e.crushCd-=dt;if(e.crushCd<=0)e.crushCd=0;}
@@ -1355,7 +1404,7 @@ function updatePlayer(dt){
   let climbing=false;
   if(lad){const atTop=p.pos.y>=lad.top-.05;if(p.onLadder||(!p.grounded&&!atTop)||(upK&&!atTop&&!dialog)||(downK&&p.pos.y>lad.min.y+.05&&!dialog))climbing=true;}
   p.onLadder=climbing;
-  const speed=p.crouch?2.4:5.8;
+  const speed=(p.crouch?2.4:5.8)*(p.speedMul??1);
   if(climbing){
     p.vel.y=((upK?1:0)-(downK?1:0))*3.6*(dialog?0:1);
     const k=1-Math.exp(-10*dt);p.vel.x=lerp(p.vel.x,mx*1.6,k);p.vel.z=lerp(p.vel.z,mz*1.6,k);
@@ -1381,9 +1430,12 @@ function updatePlayer(dt){
   const sp=Math.hypot(p.vel.x,p.vel.z);
   if(!climbing){if(tk.state!=='idle'||p.punchT>0)p.facing=camYaw+Math.PI;else if(sp>.5&&ml>0)p.facing=Math.atan2(p.vel.x,p.vel.z);}
   // checkpoint
-  if(p.grounded&&!p.groundCol.moving&&!p.groundCol.conveyor&&!p.groundCol.prop){
+  if(curRegion!=='tutorial'){const R=regions[curRegion];
+    if(R&&R.autoCheckpoint!==false&&p.grounded&&p.groundCol&&!p.groundCol.moving&&!p.groundCol.conveyor&&!p.groundCol.prop&&!p.groundCol.noCheckpoint){p.cpT=(p.cpT||0)+dt;if(p.cpT>.6){p.cpT=0;p.checkpoint.copy(p.pos);}}
+    if(R&&p.pos.y<(R.killY??(R.origin.y-15))){p.pos.copy(p.checkpoint);p.vel.set(0,0,0);hurtPlayer(10,0,1,0);if(R.onFall)R.onFall();}}
+  else if(p.grounded&&!p.groundCol.moving&&!p.groundCol.conveyor&&!p.groundCol.prop){
     if(p.pos.y>11.5&&p.pos.x<-18)p.checkpoint.set(-20,12,-24);else if(p.pos.y>11.5&&p.pos.x>22)p.checkpoint.set(26,12,-16);else if(p.pos.y>5.5&&p.pos.y<6.5&&p.pos.z<-12)p.checkpoint.set(28,6,-14.5);}
-  if(p.pos.y<-15){p.pos.copy(p.checkpoint);p.vel.set(0,0,0);hurtPlayer(10,0,1,0);}
+  if(curRegion==='tutorial'&&p.pos.y<-15){p.pos.copy(p.checkpoint);p.vel.set(0,0,0);hurtPlayer(10,0,1,0);}
 }
 
 // ================= UPDATE: TELEKINESIS =================
@@ -1433,7 +1485,7 @@ function updateProps(dt){
     else{p.obj.rotation.x=lerp(p.obj.rotation.x,Math.round(p.obj.rotation.x/(Math.PI/2))*(Math.PI/2),.2);p.obj.rotation.z=lerp(p.obj.rotation.z,Math.round(p.obj.rotation.z/(Math.PI/2))*(Math.PI/2),.2);p.spin.multiplyScalar(.9);}
     if(p.thrown){p.thrownT+=dt;
       const sp=p.vel.length();
-      for(const e of enemies){if(e.dead||e.dormant)continue;const dx=e.pos.x-p.pos.x,dz=e.pos.z-p.pos.z,rr=e.r+p.r+.15;if(dx*dx+dz*dz>rr*rr)continue;const dy=(e.pos.y+e.h/2)-(p.pos.y+p.h/2);if(Math.abs(dy)>(e.h+p.h)/2+.1)continue;
+      for(const e of enemies){if(e.dead||e.dormant||e.away)continue;const dx=e.pos.x-p.pos.x,dz=e.pos.z-p.pos.z,rr=e.r+p.r+.15;if(dx*dx+dz*dz>rr*rr)continue;const dy=(e.pos.y+e.h/2)-(p.pos.y+p.h/2);if(Math.abs(dy)>(e.h+p.h)/2+.1)continue;
         const dmg=e.type==='mecha'?1+Math.floor(p.power*2.01):3;damageEnemy(e,dmg,{x:p.vel.x,z:p.vel.z},_v.set(p.pos.x,p.pos.y+p.h/2,p.pos.z).clone());
         p.vel.x*=-.25;p.vel.z*=-.25;p.vel.y=3;p.thrown=false;break;}
       if(p.thrownT>2.5||(p.thrownT>.15&&sp<4&&preSp<4))p.thrown=false;
@@ -1450,7 +1502,8 @@ function angLerp(a,b,t){let d=b-a;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)
 function updateEnemies(dt){
   const pp=player.pos;
   for(const e of enemies){
-    if(e.dead||e.dormant||e.boss)continue;
+    if(e.dead||e.dormant||e.away||e.boss)continue;
+    if(e.ai){e.ai(e,dt);continue;} // custom enemy types (modules) run their own AI
     e.flash-=dt;e.attackCd-=dt;e.los-=dt;e.stun-=dt;if(e.tauntCd)e.tauntCd-=dt;
     const tx=pp.x-e.pos.x,tz=pp.z-e.pos.z,dist=Math.hypot(tx,tz),dy=pp.y-e.pos.y;
     if(e.los<=0){e.los=.25+Math.random()*.1;e.canSee=false;
@@ -1575,7 +1628,7 @@ function animateEnemy(e,dt){
   if(show){const top=_v.set(e.pos.x,e.pos.y+e.h+(e.type==='mecha'?.65:.35),e.pos.z);e.bar.bg.position.copy(top);const right=_v2.set(Math.cos(camYaw),0,-Math.sin(camYaw));const w=e.type==='mecha'?1.3:.8;e.bar.bg.scale.set(w+.06,.13,1);e.bar.fg.scale.set(w*e.hp/e.maxHp,.08,1);e.bar.fg.position.copy(top).addScaledVector(right,-w/2);}
 }
 function separate(){
-  const all=enemies.filter(e=>!e.dead&&!e.dormant);
+  const all=enemies.filter(e=>!e.dead&&!e.dormant&&!e.away);
   for(let i=0;i<all.length;i++){const a=all[i];
     for(let j=i+1;j<all.length;j++){const b=all[j];if(Math.abs(a.pos.y-b.pos.y)>1.5)continue;const dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,d=Math.hypot(dx,dz),m=a.r+b.r;if(d<m&&d>1e-4){const k=(m-d)/2/d;a.pos.x-=dx*k;a.pos.z-=dz*k;b.pos.x+=dx*k;b.pos.z+=dz*k;}}
     if(!player.dead&&Math.abs(a.pos.y-player.pos.y)<Math.max(a.h,player.h)){const dx=player.pos.x-a.pos.x,dz=player.pos.z-a.pos.z,d=Math.hypot(dx,dz),m=a.r+player.r;if(d<m&&d>1e-4){const k=(m-d)/d;player.pos.x+=dx*k*.7;player.pos.z+=dz*k*.7;a.pos.x-=dx*k*.3;a.pos.z-=dz*k*.3;}}
@@ -1938,7 +1991,8 @@ function tick(dt){
   if(active){
     time+=dt;if(!gameOver)playTime+=dt;
     updateMachines(dt);
-    updatePlayer(dt);
+    if(!regionLock)updatePlayer(dt);else{player.vel.set(0,0,0);}
+    {const R=regions[curRegion];if(R&&R.onTick&&!dialog)R.onTick(dt);}
     if(!dialog){updateProps(dt);updateEnemies(dt);separate();updateProjectiles(dt);updateBoss(dt);for(const f of tickHooks)f(dt);}
     updatePickups(dt);updateSteam(dt);updateNPCs(dt);updateInteract();updateHUD();updateHint();updateTouchUI();
   }else if(!started){time+=dt;updateMachines(dt);updateSteam(dt);}
@@ -1951,15 +2005,25 @@ function tick(dt){
 }
 for(const e of enemies)animateEnemy(e,0);
 requestAnimationFrame(loop);
-// ================= MODDING API (used by challenges/*.js) =================
+// title screen: CONTINUE resumes in the saved region; CLOCK IN becomes NEW GAME (clears the save)
+// (runs after the level modules have loaded, so their regions exist)
+setTimeout(()=>{if(save.region&&save.region!=='tutorial'&&regions[save.region]){$('continue').classList.remove('hidden');$('play').textContent='NEW GAME ▸';}},0);
+$('continue').onclick=()=>{const r=save.region;$('play').onclick();goToRegion(r,{fade:false});};
+{const _p=$('play').onclick;$('play').onclick=()=>{if($('play').textContent.startsWith('NEW')){try{localStorage.removeItem(SAVE_KEY);}catch(e){}location.reload();return;}_p();};}
+// everything built so far (except Boltley and particle pools) belongs to the factory/tutorial
+regions.tutorial.objects=scene.children.slice(_sceneMark).filter(o=>o!==bolt.g&&o!==sun.target);
+// ================= MODDING API (used by challenges/*.js, levels/*.js, missions/*.js) =================
 window.MLRE={THREE,V3,scene,camera,M,T,mat,mesh,box,boxGeo,colliders,props,addProp,setGlow,wakeProps,PROPNAME,pickups,addPickup,coinLine,
   makeSign,makeHuman,interactables,npcs,player,tk,enemies,makeScrapbot,makeMechabot,damageEnemy,killEnemy,hurtPlayer,toast,sfx,tone,noise,
   sparks,puff,shockwave,spawnDebris,pointLight,pipe,railing,tex,makeCanvas,raycastWorld,groundBelow,rand,lerp,clamp,ventMouths,ladders,steams,crushers,conveyors,elev,
   registerChallenge,challenges,onTick,checkBossGate,scrapsLeft,aliveCount,BOSS,
+  defineRegion,goToRegion,regions,setRegionVisible,fade,save,saveGame,setFlag,getFlag,bolt,hpBar,hemi,sun,renderer,win,
+  get currentRegion(){return curRegion;},get regionLock(){return regionLock;},
   get time(){return time;},get dialog(){return dialog;},get shake(){return shake;},set shake(v){shake=v;},
   get summonBoss(){return summonBoss;},set summonBoss(f){summonBoss=f;}};
 window.__game={player,enemies,props,pickups,tk,colliders,get camYaw(){return camYaw;},set camYaw(v){camYaw=v;},get camPitch(){return camPitch;},set camPitch(v){camPitch=v;},keys,start:()=>$('play').onclick(),step:(n,dt=1/60)=>{for(let i=0;i<n;i++)tick(dt);},state:()=>({paused,locked,lockFailed,started,dialog:!!dialog,alive:aliveCount(),time}),setLockFailed:()=>{lockFailed=true;paused=false;$('pause').classList.add('hidden');},touch,enableTouch,get touchMode(){return touchMode;},projectiles,punch,rightDown,rightUp,toggleCrouch,interact,advanceDialog,elev,crushers,steams,challenges,BOSS,checkBossGate,scrapsLeft,
   teleport:(x,y,z)=>{player.pos.set(x,y,z);player.vel.set(0,0,0);},
+  goToRegion:(id,o)=>goToRegion(id,Object.assign({fade:false},o||{})),get region(){return curRegion;},regions,
   completeAll:()=>{for(const c of challenges)c.complete();},
   scrapAll:()=>{for(const e of enemies)if(e.type==='scrap'&&!e.dead)killEnemy(e,{x:0,z:1});}};
 __game.bossDbg={ent:bossE,blocked:bossBlocked,bounds:BOSS_BOUNDS,ammo:bossAmmoCount};
