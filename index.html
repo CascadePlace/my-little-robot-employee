@@ -26,7 +26,7 @@ canvas{display:block}
 @keyframes bump{50%{transform:scale(1.35)}}
 #objective{position:absolute;right:18px;top:16px;max-width:360px;background:rgba(10,14,20,.6);border:2px solid rgba(255,210,80,.7);border-radius:10px;padding:10px 14px;font-size:15px;line-height:1.35;text-shadow:0 1px 2px #000}
 #objective b{color:#ffd34d}
-#objective .ch{display:inline-block;font-size:.88em;opacity:.85}
+#objective .ch{display:block;font-size:.88em;opacity:.85}
 #objective .ch.done{color:#8dffa6;opacity:.75}
 #objective .ch.active{color:#fff;opacity:1}
 #crosshair{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.5)}
@@ -117,6 +117,7 @@ body.dlg .tb,body.dlg #joy{display:none}
   .counter.small{font-size:13px}
   .ico{width:20px;height:20px}
   #objective{max-width:240px;font-size:12px;padding:6px 10px;border-radius:8px}
+  #objective .ch.done{display:none}
   #prompt{font-size:14px;padding:6px 12px}
   #hint{font-size:12.5px;top:calc(50% + 36px)}
   #toasts{top:14%}
@@ -139,10 +140,14 @@ body.dlg .tb,body.dlg #joy{display:none}
 @media (max-width:600px){
   .lbl{display:none}
   .battery{width:104px}
+  #toasts{top:calc(26% + env(safe-area-inset-top))}
   #objective{max-width:48vw;font-size:11px;right:calc(8px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top))}
   #stats{left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top))}
   #bPause{top:auto;left:auto;margin:0;right:calc(12px + env(safe-area-inset-right));bottom:calc(214px + env(safe-area-inset-bottom))}
   .controls{grid-template-columns:1fr}
+}
+@media (max-height:540px) and (min-width:601px){
+  .toast{max-width:max(260px,calc(100vw - 580px))}
 }
 @media (max-height:420px){
   #tagline{display:none}
@@ -228,7 +233,8 @@ const TOUCH_WORDS = [
   [/W A S D/g,'the left stick'],[/look around with the mouse/g,'drag the right side to look around'],
   [/SPACE jumps, C crouches/g,'JUMP jumps, CROUCH crouches'],[/hold W to climb, S to climb down/gi,'push the stick up to climb, down to climb down'],
   [/HOLD RIGHT-CLICK/g,'HOLD THROW'],[/hold right-click/gi,'hold THROW'],[/right-click/gi,'tap LIFT'],[/left-click/gi,'tap PUNCH'],
-  [/Press C again/g,'Tap CROUCH again'],[/Press C/g,'Tap CROUCH'],[/Press SPACE/g,'Tap JUMP'],[/press F/g,'tap the TALK button']
+  [/Press C again/g,'Tap CROUCH again'],[/Press C/g,'Tap CROUCH'],[/Press SPACE/g,'Tap JUMP'],[/press F/g,'tap the TALK button'],
+  [/([Cc])rouch with C\b/g,'$1rouch with the CROUCH button'],[/\(C\)/g,'(CROUCH)'],[/Jump \(SPACE\)/g,'Tap JUMP to hop'],[/\(SPACE\)/g,'(JUMP)'],[/press SPACE/g,'tap JUMP'],[/press Q to drop/gi,'tap DROP to drop']
 ];
 const tt = s => { if(!touchMode) return s; for(const [r,w] of TOUCH_WORDS) s = s.replace(r,w); return s; };
 
@@ -1072,8 +1078,8 @@ function updateHUD(){
     o+=left>0?`Scrap the Scrapbots: <b>${left}</b> / ${totalEnemies} left`:'All Scrapbots scrapped ✔';
     const done=challenges.filter(c=>c.state==='done').length;
     if(challenges.length){o+=`<br>Challenges: <b>${done}</b> / ${challenges.length}`;
-      for(const c of challenges)o+=`<br><span class="ch ${c.state}">${c.state==='done'?'✔':c.state==='active'?'▸':'○'} ${c.name}${c.state==='active'&&c.progress?' — '+c.progress:''}</span>`;}
-    if(!metManager)o+='<br>Report to Manager Gearhart (Floor 3 office)';}
+      for(const c of challenges)o+=`<div class="ch ${c.state}">${c.state==='done'?'✔':c.state==='active'?'▸':'○'} ${c.name}${c.state==='active'&&c.progress?' — '+c.progress:''}</div>`;}
+    if(!metManager)o+='<div>Report to Manager Gearhart (Floor 3 office)</div>';}
   if(o!==lastObj){lastObj=o;$('objective').innerHTML=o;}
 }
 let hurtT=0;
