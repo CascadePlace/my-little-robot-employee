@@ -33,22 +33,35 @@ Touch controls switch on automatically (add `?touch` to the URL to force them on
 | Yellow prompt | Tap to talk or read; tap anywhere to continue dialogue |
 | ❚❚ | Pause |
 
-## Goal
+## Game structure
 
-Scrap all 15 rogue Scrapbots (punch them three times) and finish the factory's challenges (side jobs listed in the top-right panel). Once everything is done, alarms go off and a **giant Mechabot boss** crashes through the roof onto the ground floor. It's too tough to punch: lift metal, charge your throw and hurl it at the boss (fully charged throws hit hardest), jump over its slam shockwaves, dodge its chainsaw and cannon, and watch out for crates its stomps shake loose from the ceiling. Scrap it, then report to Manager Gearhart in the Floor 3 office to win.
+The game is split into levels (regions):
 
-### Challenges
+1. **Tutorial — the Boltworks Factory.** A short, guided Robot Basics course on Boltley's first day (see below). It ends with the giant Mechabot fight and a rift that leads to Level 1.
+2. **Level 1 — Afterlight.** A twilight hub world with side missions. You come back here after the main story levels.
+3. **Level 2 — the Clockwork Rift.** Reached through Afterlight's gate once its main missions are done.
 
-| Challenge | Where | What to do |
-| --- | --- | --- |
-| Bolt Bowling | Ground floor, east (talk to Bowling Barb) | Throw steel bowling balls down the lane: 15 pins in 3 frames, or one strike |
-| Rush-Hour Sorting | Floor 2, west (Foreman Fizz) | Sort 10 coloured parcels into the right bins in 70 seconds |
-| Gear Rush | Green start pad, ground floor west | Time trial through 11 rings across all three floors to the antenna tower |
-| Scrap Slam Dunk | Floor 3 catwalk balcony (Coach Cogsworth) | Throw scrap basketballs through the hoops; the moving hoop is worth 2 |
-| Power Surge | Fuse box, Floor 2 east (Sparky Sue) | Find 4 giant fuses (vent, racks, press code, crane) and plug them in |
+Progress is saved in the browser. The title screen shows **CONTINUE** when there is a save (NEW GAME clears it), and **Skip tutorial** goes straight to Afterlight.
 
-Each challenge is its own file in `challenges/` and plugs into the game through `window.MLRE` (see the end of the main script in `index.html`).
+## Tutorial: the Boltworks Factory
+
+Rivet Rick runs you through the basics. The top-right panel shows the current step (*Tutorial n / 12*) and a glowing beacon marks where to go:
+
+1. Talk to Rivet Rick
+2. Walk to the beacon
+3. Jump up onto the crate stack
+4. Crouch and crawl through the press-machine duct
+5. Punch three Scrapbots (three whacks each)
+6. Lift a metal crate with your mind
+7. Power-throw it at the target dummy (charge it at least halfway)
+8. Ride the freight lift to Floor 2
+9. Take the stairs to Floor 3 and meet Manager Gearhart in his office
+10. **Finale:** the giant Mechabot crashes through the roof onto the ground floor. It's too tough to punch: lift metal, charge your throw and hurl it at the boss, jump over its slam shockwaves, dodge its chainsaw and cannon, and watch out for crates its stomps shake loose from the ceiling.
+11. Gearhart promotes Boltley to *Senior* Little Robot Employee
+12. Step into the glowing rift to travel to Afterlight
+
+Janitor Sal (ground floor) and Engineer Priya (Floor 2) have optional tips, and the factory still hides golden microchips in its ducts and stash room.
 
 Along the way, collect nuts and bolts, golden microchips (worth 20 bolts) and water bottles (restore power).
 
-Built with [Three.js](https://threejs.org/) in `index.html` plus the challenge modules in `challenges/` — no build step.
+Built with [Three.js](https://threejs.org/) in `index.html` plus the level, mission and challenge modules (`levels/`, `missions/`, `challenges/`), which plug into the game through `window.MLRE` — no build step.
