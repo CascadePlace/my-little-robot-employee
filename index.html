@@ -2167,10 +2167,10 @@ function tick(dt){
   updateCamera(dt);
   if(active)updateTK(dt);
   animateBoltley(active?dt:0);
-  if(!started)for(const e of enemies)animateEnemy(e,0);
+  if(!started)for(const e of enemies)if(!e.ai)animateEnemy(e,0);
   hurtT=Math.max(0,hurtT-dt*2.2);$('hurt').style.opacity=hurtT;
 }
-for(const e of enemies)animateEnemy(e,0);
+for(const e of enemies)if(!e.ai)animateEnemy(e,0);
 requestAnimationFrame(loop);
 // title screen: CONTINUE resumes in the saved region; CLOCK IN becomes NEW GAME (clears the save);
 // "Skip tutorial" (only without a save) goes straight to Afterlight.
