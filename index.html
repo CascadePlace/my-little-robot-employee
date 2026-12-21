@@ -1911,8 +1911,10 @@ function updateHint(){
 }
 
 // ================= WIN =================
-function win(){if(won)return;won=true;sfx.win();const m=Math.floor(playTime/60),s=Math.floor(playTime%60);
-  $('winstats').innerHTML=`Rogue robots scrapped: <b>${totalEnemies+(BOSS.defeated?1:0)}</b> &nbsp;·&nbsp; Challenges: <b>${challenges.filter(c=>c.state==='done').length}</b> / ${challenges.length}<br>Bolts collected: <b>${player.bolts}</b> &nbsp;·&nbsp; Golden microchips: <b>${player.chips}</b> / 10<br>Shift time: <b>${m}m ${s<10?'0':''}${s}s</b>`;
+const CHIP_TOTAL_WORLD=pickups.filter(p=>p.type==='chip').length;
+let CHIP_TOTAL=0;
+function win(){if(won)return;CHIP_TOTAL=Math.max(player.chips,CHIP_TOTAL_WORLD+challenges.length+3);won=true;sfx.win();const m=Math.floor(playTime/60),s=Math.floor(playTime%60);
+  $('winstats').innerHTML=`Rogue robots scrapped: <b>${totalEnemies+(BOSS.defeated?1:0)}</b> &nbsp;·&nbsp; Challenges: <b>${challenges.filter(c=>c.state==='done').length}</b> / ${challenges.length}<br>Bolts collected: <b>${player.bolts}</b> &nbsp;·&nbsp; Golden microchips: <b>${player.chips}</b> / ${CHIP_TOTAL}<br>Shift time: <b>${m}m ${s<10?'0':''}${s}s</b>`;
   $('win').classList.remove('hidden');if(document.pointerLockElement)document.exitPointerLock();}
 
 // ================= LOOP =================
@@ -1955,6 +1957,10 @@ window.__game={player,enemies,props,pickups,tk,colliders,get camYaw(){return cam
 __game.bossDbg={ent:bossE,blocked:bossBlocked,bounds:BOSS_BOUNDS,ammo:bossAmmoCount};
 </script>
 <!-- challenges: each registers itself through window.MLRE -->
-<!--CHALLENGES-->
+<script type="module" src="challenges/bowling.js"></script>
+<script type="module" src="challenges/sorting.js"></script>
+<script type="module" src="challenges/timetrial.js"></script>
+<script type="module" src="challenges/hoops.js"></script>
+<script type="module" src="challenges/fuses.js"></script>
 </body>
 </html>
