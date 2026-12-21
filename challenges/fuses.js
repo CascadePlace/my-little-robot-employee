@@ -1,300 +1,379 @@
-// ================= CHALLENGE: POWER SURGE (4 giant fuses) =================
-// The rogue bots blew the factory's big fuses. Sparky Sue (Floor 2 east) needs four giant
-// glass fuses brought back to her fuse box. Each one is guarded by a different skill:
-//  vault - crawl through the duct into the welded control room, punch RELEASE (pneumatic tube)
-//  rack  - jump up a crate staircase to the top of the storage racks (magnet clamp opens)
-//  press - memory: punch the press reset buttons in the order the lamps flash
-//  crane - telekinesis: throw metal at the fuse dangling from the overhead crane
-// Released fuses are liftable props (type 'fuse'); bring one near the box and it snaps in.
+// ================= SIDE MISSION (Afterlight): POWER SURGE — the Starlight Relay =================
+// Zone x 673..707, z -22..12 (entrance on the west side, facing the plaza). Afterlight's Starlight Relay
+// went dark: its four star-crystal fuses were scattered around the zone, each guarded by a skill:
+//  shrine - crawl through the low tunnel into the sealed Star Shrine and punch the release switch
+//  stack  - jump up the floating crystal platforms; the clamp on top lets go when you land
+//  chimes - memory: punch the four chimes in the order they light up
+//  moon   - throw metal at the fuse dangling from the slowly orbiting moon-lantern
+// Released fuses are liftable props (type 'fuse'); bring one near the relay and it snaps in.
 const G=window.MLRE;
-const {THREE,V3,scene,M,T,mat,mesh,box,props,player,tk,toast,sfx,tone,noise,sparks,puff,shockwave,rand,lerp,clamp,makeSign,makeHuman,addPickup}=G;
-const c=G.registerChallenge({id:'fuses',name:'Power Surge',where:'fuse box, Floor 2 east'});
-G.PROPNAME.fuse='giant fuse';
+const {THREE,V3,M,T,mat,mesh,box,props,player,tk,toast,sfx,tone,noise,sparks,puff,shockwave,rand,lerp,clamp,makeSign,makeHuman,addPickup}=G;
+const RG=G.regions.afterlight,root=RG.root,here=()=>G.currentRegion==='afterlight';
+const c=G.registerChallenge({id:'fuses',name:'Power Surge',where:'Starlight Relay, Afterlight east',region:'afterlight',kind:'side'});
+const DONE=c.state==='done';
+G.PROPNAME.fuse='star fuse';
+const ZX1=673,ZX2=707,ZZ1=-22,ZZ2=12;
 
-// ---------- shared geometry / materials ----------
-const FG={cap:new THREE.CylinderGeometry(.3,.3,.13,16),glass:new THREE.CylinderGeometry(.23,.23,.56,16),fil:new THREE.CylinderGeometry(.035,.035,.58,6),
-  band:new THREE.CylinderGeometry(.31,.31,.05,16),coil:new THREE.TorusGeometry(.09,.025,6,12)};
-const glassM=new THREE.MeshStandardMaterial({color:0xcfefff,roughness:.05,metalness:.1,transparent:true,opacity:.38,emissive:0x2a6aa0,emissiveIntensity:.35,depthWrite:false});
-const filM=new THREE.MeshBasicMaterial({color:0xffd84a});
-const deadFilM=new THREE.MeshBasicMaterial({color:0x6a5a3a});
-const glowSpriteM=()=>new THREE.SpriteMaterial({map:T.glow,color:0xffe680,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.7});
+// ---------- helpers: everything lives in the Afterlight region root ----------
+const add=o=>{root.add(o);return o;};
+function rb(x1,y1,z1,x2,y2,z2,m,o){const b=box(x1,y1,z1,x2,y2,z2,m,o);if(b.mesh)root.add(b.mesh);return b;}
+function sign(x,y,z,rot,title,lines,bg){makeSign(x,y,z,rot,title,lines,bg);const sc=G.scene.children;root.add(sc[sc.length-1]);}
+
+// ---------- shared geometry / materials (spirit style) ----------
+const stoneM=mat({color:0x2b2552,roughness:.85,metalness:.1});
+const stone2M=mat({color:0x3a3270,roughness:.8,metalness:.15});
+const trimM=mat({color:0x7fd8ff,emissive:0x3fb6ff,emissiveIntensity:1.1,roughness:.4});
+const brassM=mat({color:0xd6a64e,metalness:.55,roughness:.4,emissive:0x3a2508,emissiveIntensity:.6});
+const crystM=new THREE.MeshStandardMaterial({color:0xb79cff,emissive:0x7a4cff,emissiveIntensity:.7,roughness:.15,metalness:.1,transparent:true,opacity:.85});
+const glowTex=T.glow;
+const sprite=(color,s,op=.7)=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:op}));sp.scale.setScalar(s);return sp;};
+const FG={cap:new THREE.CylinderGeometry(.3,.3,.13,16),glass:new THREE.CylinderGeometry(.23,.23,.56,8),core:new THREE.OctahedronGeometry(.15,0),
+  band:new THREE.CylinderGeometry(.31,.31,.05,16),ring:new THREE.TorusGeometry(.13,.02,6,14)};
+const glassM=new THREE.MeshStandardMaterial({color:0xd8ecff,roughness:.05,metalness:.1,transparent:true,opacity:.36,emissive:0x5a7aff,emissiveIntensity:.45,depthWrite:false});
+const coreM=new THREE.MeshBasicMaterial({color:0xfff0a8});
+const deadCoreM=new THREE.MeshBasicMaterial({color:0x5a5070});
 function fuseMesh(capM){
   const g=new THREE.Group();
   for(const y of [-.335,.335]){const cp=mesh(FG.cap,capM);cp.position.y=y;g.add(cp);const b=mesh(FG.band,capM,false);b.position.y=y*.82;g.add(b);}
-  const gl=new THREE.Mesh(FG.glass,glassM);g.add(gl);
-  const f=new THREE.Mesh(FG.fil,filM);g.add(f);
-  for(const y of [-.12,0,.12]){const k=new THREE.Mesh(FG.coil,filM);k.rotation.x=Math.PI/2;k.position.y=y;g.add(k);}
-  const sp=new THREE.Sprite(glowSpriteM());sp.scale.setScalar(1.6);g.add(sp);g.userData.glow=sp;g.userData.fil=f;
+  g.add(new THREE.Mesh(FG.glass,glassM));
+  const core=new THREE.Mesh(FG.core,coreM);g.add(core);
+  for(const y of [-.15,.15]){const k=new THREE.Mesh(FG.ring,coreM);k.rotation.x=Math.PI/2;k.position.y=y;g.add(k);}
+  const sp=sprite(0xffe9a0,1.6);g.add(sp);g.userData.glow=sp;g.userData.core=core;
   return g;
 }
-const capMat=()=>mat({color:0xc9a24a,metalness:.9,roughness:.28});
+const capMat=()=>mat({color:0xd6a64e,metalness:.55,roughness:.35});
 
-// ---------- the fuse box (Floor 2 east, on the control room's south wall) ----------
-const BOX=new V3(27.5,7.9,-23.3);
-const SOCKX=[25.85,26.95,28.05,29.15];
-box(25.2,6.4,-24,29.8,9.3,-23.65,M.dark);
-box(25.1,9.3,-24,29.9,9.42,-23.55,M.yellow,{collide:false,cast:false});
-box(25.1,6.3,-24,29.9,6.42,-23.55,M.yellow,{collide:false,cast:false});
-pipeLike(25.5,9.42,27.5,10);pipeLike(29.5,9.42,29.5,10);
-function pipeLike(x,y1){G.pipe(x,y1,-23.85,x,10,-23.85,.09,M.copper);}
-const sockets=SOCKX.map((x,i)=>{
-  box(x-.38,7.25,-23.66,x+.38,7.42,-23.3,M.steel,{collide:false});box(x-.38,8.38,-23.66,x+.38,8.55,-23.3,M.steel,{collide:false});
-  const lm=new THREE.MeshBasicMaterial({color:0xff3020});const l=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),lm);l.position.set(x,8.95,-23.6);scene.add(l);
-  return {x,lm,used:false};
+// ---------- the Starlight Relay (zone centre, sockets on its west face) ----------
+const BOX=new V3(688.0,1.75,-5);
+const SOCKZ=[-6.3,-5.43,-4.57,-3.7];
+rb(687.6,0,-7.8,691.2,.3,-2.2,stone2M);
+rb(687.55,.3,-7.85,691.25,.36,-2.15,trimM,{collide:false,cast:false});
+rb(688.4,.3,-7,690.4,3.6,-3,stoneM);
+for(const [x,z] of [[688.35,-7.05],[688.35,-2.95],[690.45,-7.05],[690.45,-2.95]])rb(x-.06,.3,z-.06,x+.06,3.6,z+.06,trimM,{collide:false,cast:false});
+rb(688.3,3.6,-7.1,690.5,3.75,-2.9,brassM,{collide:false});
+const sockets=SOCKZ.map(z=>{
+  rb(688.05,1.22,z-.36,688.4,1.36,z+.36,brassM,{collide:false});rb(688.05,2.14,z-.36,688.4,2.28,z+.36,brassM,{collide:false});
+  const lm=new THREE.MeshBasicMaterial({color:0xff4070});const l=add(new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),lm));l.position.set(688.33,2.45,z);
+  return {z,lm,used:false};
 });
-// meter + POWER ON sign (canvas textures)
-const meterC=G.makeCanvas(256,192),meterT=new THREE.CanvasTexture(meterC);meterT.colorSpace=THREE.SRGBColorSpace;
-const meter=new THREE.Mesh(new THREE.PlaneGeometry(1.4,1.05),new THREE.MeshBasicMaterial({map:meterT}));meter.position.set(30.75,7.95,-23.95);scene.add(meter);
-box(30,7.35,-24,31.5,8.55,-23.97,M.black,{collide:false,cast:false});
+// meter (canvas) above the sockets
+const meterC=G.makeCanvas(256,140),meterT=new THREE.CanvasTexture(meterC);meterT.colorSpace=THREE.SRGBColorSpace;
+const meter=add(new THREE.Mesh(new THREE.PlaneGeometry(1.7,.93),new THREE.MeshBasicMaterial({map:meterT})));meter.position.set(688.38,3.05,-5);meter.rotation.y=-Math.PI/2;
 function drawMeter(n,flash){
-  const g=meterC.getContext('2d');g.fillStyle='#10161c';g.fillRect(0,0,256,192);g.strokeStyle='#e2b425';g.lineWidth=8;g.strokeRect(4,4,248,184);
-  g.fillStyle='#ffd34d';g.font='bold 30px Trebuchet MS, sans-serif';g.textAlign='center';g.fillText('FUSES',128,44);
-  g.font='bold 58px Trebuchet MS, sans-serif';g.fillStyle=n>=4?'#5dff7a':'#ffffff';g.fillText(n+' / 4',128,110);
-  for(let i=0;i<4;i++){g.fillStyle=i<n?(flash?'#ffffff':'#4dff6a'):'#3a1a16';g.fillRect(24+i*54,134,46,36);g.strokeStyle='#000';g.lineWidth=3;g.strokeRect(24+i*54,134,46,36);}
+  const g=meterC.getContext('2d');g.fillStyle='#120e2a';g.fillRect(0,0,256,140);g.strokeStyle='#8fd8ff';g.lineWidth=7;g.strokeRect(4,4,248,132);
+  g.textAlign='center';g.fillStyle='#bfe9ff';g.font='bold 24px Trebuchet MS, sans-serif';g.fillText(n>=4?'RELAY ONLINE':'STAR FUSES',128,34);
+  g.font='bold 44px Trebuchet MS, sans-serif';g.fillStyle=n>=4?'#ffe680':'#ffffff';g.fillText(n+' / 4',128,80);
+  for(let i=0;i<4;i++){g.fillStyle=i<n?(flash?'#ffffff':'#ffd84a'):'#2a1a40';g.fillRect(28+i*52,96,44,28);g.strokeStyle='#000';g.lineWidth=3;g.strokeRect(28+i*52,96,44,28);}
   meterT.needsUpdate=true;
 }
 drawMeter(0);
-const powC=G.makeCanvas(512,112),pg=powC.getContext('2d');pg.fillStyle='#14100a';pg.fillRect(0,0,512,112);pg.strokeStyle='#ffd34d';pg.lineWidth=8;pg.strokeRect(6,6,500,100);
-pg.fillStyle='#ffe066';pg.font='bold 64px Trebuchet MS, sans-serif';pg.textAlign='center';pg.textBaseline='middle';pg.fillText('⚡ POWER ON ⚡',256,58);
-const powT=new THREE.CanvasTexture(powC);powT.colorSpace=THREE.SRGBColorSpace;
-const powM=new THREE.MeshBasicMaterial({map:powT,color:0x2a2a2a});
-const powSign=new THREE.Mesh(new THREE.PlaneGeometry(3.2,.7),powM);powSign.position.set(27.5,9.85,-23.93);scene.add(powSign);
-makeSign(31,6,-21.4,0,'CHALLENGE: POWER SURGE',['FUSE BOX — MAIN FACTORY POWER. Status: very, very blown.','The rogue bots hid our four GIANT fuses around the factory. Look for the golden sparkles!','Lift a fuse with your mind (right-click) and bring it close to this box — it snaps right in.','Ask Sparky Sue where they are.'],'#6a4a08');
+// the big star crystal on top + a beam of light for the finale
+const starM=new THREE.MeshStandardMaterial({color:0x8a78c8,emissive:0x5a3cc0,emissiveIntensity:.25,roughness:.2,metalness:.2});
+const star=add(mesh(new THREE.OctahedronGeometry(.75,0),starM));star.position.set(689.4,4.75,-5);star.scale.set(1,1.4,1);
+const starGlow=add(sprite(0xffe9a0,3.5,0));starGlow.position.copy(star.position);
+const beamM=new THREE.MeshBasicMaterial({color:0xffe9a0,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+const beam=add(new THREE.Mesh(new THREE.CylinderGeometry(.45,.9,60,16,1,true),beamM));beam.position.set(689.4,35,-5);beam.visible=false;
+sign(679.5,0,-8.5,-Math.PI/2,'MISSION: POWER SURGE',['THE STARLIGHT RELAY — powers every star-lamp on this island. Status: very, very dark.','Four star-crystal fuses got scattered around the zone. Look for the golden sparkles!','Lift a fuse with your mind (right-click) and bring it close to the relay — it snaps right in.','Ask Sparky Sue where they are.'],'#2a1f5a');
+
+// ---------- zone star-lamps + glowing power lines (dark until the relay is back on) ----------
+const lampM=new THREE.MeshStandardMaterial({color:0x6a5a90,emissive:0xffd884,emissiveIntensity:.08,roughness:.3});
+const lineM=new THREE.MeshBasicMaterial({color:0x2a2448});
+const lampGlows=[];
+const LAMPS=[[680,-20.5],[690,-21],[706,-9],[706,5],[690,11],[679,10.5]];
+for(const [x,z] of LAMPS){
+  rb(x-.18,0,z-.18,x+.18,2.1,z+.18,stoneM);rb(x-.26,2.1,z-.26,x+.26,2.2,z+.26,brassM,{collide:false});
+  const cr=add(mesh(new THREE.OctahedronGeometry(.32,0),lampM,false));cr.position.set(x,2.55,z);cr.scale.set(1,1.4,1);
+  const gl=add(sprite(0xffe2a0,2.6,0));gl.position.set(x,2.55,z);lampGlows.push(gl);
+  // a flat glowing strip from the relay base to the lamp
+  const ax=689.4,az=-5,dx=x-ax,dz=z-az,len=Math.hypot(dx,dz)-2.6;
+  const strip=add(new THREE.Mesh(new THREE.BoxGeometry(.12,.03,len),lineM));const k=(2.6+len/2)/Math.hypot(dx,dz);
+  strip.position.set(ax+dx*k,.02,az+dz*k);strip.rotation.y=Math.atan2(dx,dz);
+}
 
 // ---------- Sparky Sue ----------
-const SUE=makeHuman(25.6,6,-19.6,0,{name:'Sparky Sue',skin:0xc98e62,shirt:0xe2b425,pants:0x2b3b52,hat:0xff7a1a,lines:()=>sueLines(),onEnd:()=>{if(c.state==='todo'){c.start();prog();}}});
+const SUE=makeHuman(681,0,-1.5,-Math.PI/2,{name:'Sparky Sue',skin:0xc98e62,shirt:0x6a5ad8,pants:0x2b2b52,hat:0xffd84a,lines:()=>sueLines(),onEnd:()=>{if(c.state==='todo'){c.start();prog();}}});
+root.add(SUE.g);
 
 // ---------- the four fuses ----------
 const fuses=[];
 function addFuse(def){const f=Object.assign({locked:true,installed:false,prop:null,lostT:0,capM:capMat()},def);fuses.push(f);return f;}
-// 1. VAULT: welded control room, reachable by crawling through the duct
-const vault=addFuse({id:'vault',respawn:new V3(24.2,6,-22.6),
-  hint:"One is locked in the fuse vault inside the welded-shut control room, right behind this wall. Crawl in through the duct by the conveyor (crouch with C) and punch the big RELEASE button.",
-  loose:"The control-room fuse shot out of the tube right next to the box. Lift it in!"});
-box(23.5,6,-31.9,24.9,6.95,-30.6,M.dark);box(23.45,6.95,-31.95,24.95,7.05,-30.55,M.yellow,{collide:false});
-for(const [x,z] of [[23.55,-30.65],[24.85,-30.65],[23.55,-31.85],[24.85,-31.85]])box(x-.04,7.05,z-.04,x+.04,8.05,z+.04,M.steel,{collide:false});
-box(23.5,8.05,-31.9,24.9,8.15,-30.6,M.steel,{collide:false});
-for(const x of [23.85,24.2,24.55])box(x-.02,7.05,-30.62,x+.02,8.05,-30.58,M.steel,{collide:false,cast:false});
-vault.visual=fuseMesh(vault.capM);vault.visual.position.set(24.2,7.5,-31.25);scene.add(vault.visual);
-// pneumatic tube from the vault, over the wall, down to a mouth beside the fuse box
-G.pipe(24.2,8.15,-31.25,24.2,9.7,-31.25,.2,M.steel);G.pipe(24.2,9.7,-31.25,24.2,9.7,-23.5,.2,M.steel);G.pipe(24.2,9.7,-23.5,24.2,8.45,-23.5,.2,M.steel);
-{const mo=mesh(new THREE.CylinderGeometry(.34,.26,.3,14),M.copper);mo.position.set(24.2,8.3,-23.5);scene.add(mo);}
-// release button on a post
-const VBTN=new V3(26.1,7.05,-30.9);
-box(25.85,6,-31.15,26.35,6.95,-30.65,M.dark);
-const vbM=new THREE.MeshStandardMaterial({color:0xff2a1a,emissive:0xff2010,emissiveIntensity:.6,roughness:.4});
-const vbtn=mesh(new THREE.CylinderGeometry(.28,.3,.18,16),vbM);vbtn.position.set(26.1,7.04,-30.9);scene.add(vbtn);
-makeSign(27.7,6,-31.3,0,'FUSE VAULT',['FUSE VAULT — authorised electricians only.','In case of emergency (or rogue robots) PUNCH the big red RELEASE button.','Fuses travel by pneumatic tube to the main fuse box. Whoosh!'],'#7a1d10');
-// 2. RACK: top of the ground-floor storage racks; a crate "staircase" leads up
-const rack=addFuse({id:'rack',respawn:new V3(-24.5,4.25,-5.5),
-  hint:"Some joker left one on TOP of the storage racks — ground floor, west side. Somebody stacked crates like stairs next to the racks: jump your way up!",
-  loose:"The rack fuse is free! Carry it all the way up here — the stairs or the freight lift will do."});
-{const cm=mat({map:T.crate,roughness:.45,metalness:.55});
- for(const [z1,h] of [[6.6,1.0],[5.4,2.0],[4.2,3.0]]){for(let y=0;y<h-.01;y+=1)box(-23.3,y,z1,-22.1,y+1,z1+1.2,cm,{tile:1});}}
-makeSign(-21.4,0,9.2,0,'TOP SHELF: STAFF ONLY',['These crates are stacked like stairs. Very unsafe. Very climbable.','Jump (SPACE) from crate to crate, then hop onto the top of the rack. Something is glowing up there...']);
-box(-24.95,4,-5.9,-24.05,4.25,-5.1,M.dark);
-const clampM=new THREE.MeshStandardMaterial({color:0x2a2e34,emissive:0xff2010,emissiveIntensity:.25,roughness:.6,metalness:.5});
-for(const [dx,dz,w,d] of [[0,-.41,.7,.12],[0,.41,.7,.12],[-.41,0,.12,.7],[.41,0,.12,.7]]){const b=mesh(new THREE.BoxGeometry(w,.32,d),clampM);b.position.set(-24.5+dx,4.41,-5.5+dz);scene.add(b);}
-rack.visual=fuseMesh(rack.capM);rack.visual.position.set(-24.5,4.65,-5.5);scene.add(rack.visual);
-// 3. PRESS: memory puzzle on the back of the press machine
-const press=addFuse({id:'press',respawn:new V3(0,0,1.8),
-  hint:"Press Line 2 swallowed one! Go round the BACK of the big press (ground floor, middle). Watch the four lamps, then punch the buttons in the same order.",
-  loose:"The press coughed its fuse up behind the machine. Lift it and bring it here!"});
-box(-2.7,.45,3.86,2.7,3.25,4,M.dark,{collide:false});box(-2.8,3.25,3.84,2.8,3.4,4,M.yellow,{collide:false,cast:false});
-const PCOL=[0xff3030,0xffd020,0x30e060,0x3a8cff],PX=[-1.8,-.6,.6,1.8];
-const pbtn=PX.map((x,i)=>{const bm=new THREE.MeshStandardMaterial({color:PCOL[i],emissive:PCOL[i],emissiveIntensity:.15,roughness:.4});const b=mesh(new THREE.CylinderGeometry(.27,.29,.16,16),bm);b.rotation.x=Math.PI/2;b.position.set(x,1.05,3.78);scene.add(b);
-  const lm=new THREE.MeshBasicMaterial({color:new THREE.Color(PCOL[i]).multiplyScalar(.18)});const l=new THREE.Mesh(new THREE.CircleGeometry(.24,18),lm);l.rotation.y=Math.PI;l.position.set(x,2.0,3.84);scene.add(l);
+
+// 1. SHRINE: sealed Star Shrine (NE), only reachable by crawling through the low tunnel on its west side
+const shrine=addFuse({id:'shrine',respawn:new V3(694.5,0,-10.5),
+  hint:"One is locked inside the sealed Star Shrine, up in the north-east corner. Crouch (C) and crawl through the low tunnel on its west side, then punch the glowing release switch.",
+  loose:"The shrine fuse phased out through the roof and landed just south of the shrine. Lift it over here!"});
+{ // shrine walls (x 697..705, z -20..-12), tunnel opening z -16.6..-15.4
+  rb(697,0,-20,705,3.2,-19.6,stoneM);rb(697,0,-12.4,705,3.2,-12,stoneM);rb(704.6,0,-19.6,705,3.2,-12.4,stoneM);
+  rb(697,0,-19.6,697.4,3.2,-16.6,stoneM);rb(697,0,-15.4,697.4,3.2,-12.4,stoneM);rb(697,.85,-16.6,697.4,3.2,-15.4,stoneM);
+  rb(696.8,3.2,-20.2,705.2,3.6,-11.8,stone2M);rb(696.75,3.6,-20.25,705.25,3.68,-11.75,trimM,{collide:false,cast:false});
+  // a little dome on the roof
+  const dome=add(mesh(new THREE.SphereGeometry(1.6,16,8,0,Math.PI*2,0,Math.PI/2),stone2M));dome.position.set(701,3.68,-16);
+  const tip=add(mesh(new THREE.OctahedronGeometry(.35,0),crystM,false));tip.position.set(701,5.6,-16);tip.scale.set(1,1.6,1);
+  // the crawl tunnel x 692..697 (ceiling at 0.85: only a crouching robot fits)
+  rb(692,0,-16.8,697,1.3,-16.6,stoneM);rb(692,0,-15.4,697,1.3,-15.2,stoneM);rb(692,.85,-16.6,697,1.3,-15.4,stoneM);
+  rb(691.9,1.3,-16.85,697,1.36,-15.15,trimM,{collide:false,cast:false});
+  for(const z of [-16.62,-15.38])rb(691.92,0,z-.04,692,.9,z+.04,trimM,{collide:false,cast:false});
+  rb(691.92,.85,-16.62,692,.93,-15.38,trimM,{collide:false,cast:false});
+  G.ventMouths.push(new V3(691.6,0,-16),new V3(697.8,0,-16));
+  // interior: altar with the fuse in a beam of light
+  rb(702,0,-16.6,703.2,.9,-15.4,stone2M);rb(701.95,.9,-16.65,703.25,.96,-15.35,trimM,{collide:false,cast:false});
+  const cl=add(mesh(new THREE.OctahedronGeometry(.4,0),crystM,false));cl.position.set(704,.6,-19);
+  const cl2=add(mesh(new THREE.OctahedronGeometry(.3,0),crystM,false));cl2.position.set(698.2,.5,-13.2);
+}
+shrine.visual=fuseMesh(shrine.capM);shrine.visual.position.set(702.6,1.5,-16);add(shrine.visual);
+const altarBeam=add(new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,2.2,12,1,true),new THREE.MeshBasicMaterial({color:0x9fd8ff,transparent:true,opacity:.18,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide})));altarBeam.position.set(702.6,2.05,-16);
+const SBTN=new V3(699.5,0,-18.6);
+rb(699.25,0,-18.85,699.75,.95,-18.35,stoneM);
+const sbM=new THREE.MeshStandardMaterial({color:0x40d0ff,emissive:0x30a0ff,emissiveIntensity:.8,roughness:.4});
+const sbtn=add(mesh(new THREE.CylinderGeometry(.27,.29,.18,16),sbM));sbtn.position.set(699.5,1.04,-18.6);
+sign(690.6,0,-18.6,-Math.PI/2,'STAR SHRINE',['STAR SHRINE — sealed tight. (Somebody lost the door.)','Small robots may crawl in through the low tunnel: crouch with C.','Inside, PUNCH the glowing release switch and the fuse will phase right out.'],'#2a1f5a');
+
+// 2. STACK: floating crystal platforms (SE); the fuse sits in a star clamp on the top one
+const stack=addFuse({id:'stack',respawn:new V3(701.5,0,.5),
+  hint:"One is up on the highest floating platform in the south-east corner. Jump (SPACE) from platform to platform all the way up — the star clamp lets go when you land on top.",
+  loose:"The platform fuse is free! Bring it down and over to the relay."});
+const PLATS=[[693.5,7.5,1,.9],[696.5,9,2,.9],[699.8,9,3,.9],[702.5,7,4,.9],[703,3.5,5,1.3]];
+const platCryG=new THREE.OctahedronGeometry(.3,0),platCry=[];
+for(const [x,z,y,s] of PLATS){
+  rb(x-s,y-.35,z-s,x+s,y,z+s,stone2M);rb(x-s-.04,y-.04,z-s-.04,x+s+.04,y+.02,z+s+.04,trimM,{collide:false,cast:false});
+  const k=add(mesh(platCryG,crystM,false));k.position.set(x,y-.75,z);k.scale.set(1,1.8,1);platCry.push(k);
+}
+rb(702.55,5,3.05,703.45,5.25,3.95,stoneM);
+const clampM=new THREE.MeshStandardMaterial({color:0x2a2440,emissive:0xff3070,emissiveIntensity:.35,roughness:.6,metalness:.5});
+for(const [dx,dz,w,d] of [[0,-.41,.7,.12],[0,.41,.7,.12],[-.41,0,.12,.7],[.41,0,.12,.7]]){const b=add(mesh(new THREE.BoxGeometry(w,.32,d),clampM));b.position.set(703+dx,5.41,3.5+dz);}
+stack.visual=fuseMesh(stack.capM);stack.visual.position.set(703,5.65,3.5);add(stack.visual);
+sign(692,0,-1.2,-Math.PI/2,'SKY STEPS',['Floating crystal platforms. Perfectly safe. Mostly.','Jump (SPACE) from one to the next. Something is glowing on the top step...'],'#2a1f5a');
+
+// 3. CHIMES: memory panel (NW) — the chimes light up in order, punch them in the same order
+const chimes=addFuse({id:'chimes',respawn:new V3(683,0,-16.5),
+  hint:"One is locked in the glass case on top of the Memory Chimes, north-west corner. Stand in front: the four chimes light up in a pattern. Punch them in the SAME order!",
+  loose:"The chimes tossed their fuse out in front of the arch. Lift it and bring it here!"});
+rb(680,0,-20,680.6,3.6,-19.4,stoneM);rb(685.4,0,-20,686,3.6,-19.4,stoneM);rb(680.6,0,-20,685.4,3.0,-19.5,stoneM);
+rb(679.9,3.6,-20.1,686.1,3.85,-19.3,stone2M);rb(679.85,3.85,-20.15,686.15,3.9,-19.25,trimM,{collide:false,cast:false});
+const PCOL=[0xff5a8a,0xffd040,0x50f0a0,0x50a8ff],PX=[681.2,682.4,683.6,684.8],CHZ=-19.25,PNOTE=[523,659,784,1046];
+const chimeG=new THREE.CylinderGeometry(.22,.3,.7,12),orbG=new THREE.SphereGeometry(.2,14,10);
+const pbtn=PX.map((x,i)=>{const bm=new THREE.MeshStandardMaterial({color:PCOL[i],emissive:PCOL[i],emissiveIntensity:.12,roughness:.3,metalness:.4});const b=add(mesh(chimeG,bm));b.position.set(x,1.05,CHZ);
+  rb(x-.03,1.4,CHZ-.03,x+.03,1.75,CHZ+.03,brassM,{collide:false,cast:false});
+  const lm=new THREE.MeshBasicMaterial({color:new THREE.Color(PCOL[i]).multiplyScalar(.18)});const l=add(new THREE.Mesh(orbG,lm));l.position.set(x,2.2,CHZ);
   return {x,bm,lm,b,base:new THREE.Color(PCOL[i])};});
-box(-.6,2.45,3.8,.6,2.5,3.86,M.steel,{collide:false});box(-.6,3.2,3.8,.6,3.25,3.86,M.steel,{collide:false});
-press.visual=fuseMesh(press.capM);press.visual.rotation.z=Math.PI/2;press.visual.position.set(0,2.85,3.95);press.visual.userData.glow.position.set(0,0,-.3);scene.add(press.visual);
-makeSign(-3.6,0,2.4,Math.PI,'PRESS RESET PANEL',['PRESS LINE 2 — JAMMED. (It ate a giant fuse.)','Stand by the panel: the four lamps flash the reset code.','Punch the buttons in the SAME order and the press will cough the fuse back up.']);
-// 4. CRANE: fuse dangling under the overhead crane's load
-const crane=addFuse({id:'crane',respawn:new V3(-10,0,1.5),
-  hint:"And one is dangling from the overhead crane, way up high! Throw something metal at it to knock it down — hold right-click to charge, release to throw.",
-  loose:"You knocked the crane fuse down! It's on the ground floor somewhere — follow the sparkle."});
-const craneGrp=scene.children.find(o=>o.isGroup&&o.children.some(k=>k.geometry&&k.geometry.type==='TorusGeometry'&&Math.abs(k.position.y-11.3)<.01));
-crane.visual=new THREE.Group();
-{const ch=mesh(new THREE.CylinderGeometry(.035,.035,.45,6),M.black,false);ch.position.y=.62;crane.visual.add(ch);
- const f=fuseMesh(crane.capM);crane.visual.add(f);crane.visual.userData.glow=f.userData.glow;f.userData.glow.scale.setScalar(2.4);}
-if(craneGrp){crane.visual.position.set(0,9.0,0);craneGrp.add(crane.visual);}else{crane.visual.position.set(0,9.0,0);scene.add(crane.visual);}
-const craneWorld=new V3();
-function cranePos(){if(craneGrp)craneWorld.set(craneGrp.position.x,9.0,craneGrp.position.z);else craneWorld.set(Math.sin(G.time*.12)*24,9.0,0);return craneWorld;}
+rb(680.6,1.75,-19.5,685.4,1.85,-19.2,brassM,{collide:false});
+// glass case on top of the arch
+const caseM=new THREE.MeshStandardMaterial({color:0xd8ecff,transparent:true,opacity:.25,roughness:.05,depthWrite:false});
+const caseMesh=add(new THREE.Mesh(new THREE.BoxGeometry(1.1,.75,.75),caseM));caseMesh.position.set(683,4.28,-19.7);
+chimes.visual=fuseMesh(chimes.capM);chimes.visual.rotation.z=Math.PI/2;chimes.visual.position.set(683,4.28,-19.7);add(chimes.visual);
+sign(678.6,0,-15.5,-Math.PI/2,'MEMORY CHIMES',['THE MEMORY CHIMES — they ate a star fuse. (They do that.)','Stand in front of the arch and watch: the chimes light up in a pattern.','Punch them in the SAME order and they will spit the fuse back out.'],'#2a1f5a');
+
+// 4. MOON: the fuse dangles from a moon-lantern circling the tall spire (SW)
+const moon=addFuse({id:'moon',respawn:new V3(688,0,3.5),
+  hint:"And one is dangling under the moon-lantern that circles the tall spire in the south-west! Throw something metal at it — hold right-click to charge, let go to throw. There are crates by the spire.",
+  loose:"You knocked the moon fuse down! It's on the ground by the spire — follow the sparkle."});
+const SP={x:684,z:6,y:7.2,r:4,w:.32};
+rb(683.6,0,5.6,684.4,7.4,6.4,stoneM);rb(683.2,0,5.2,684.8,.4,6.8,stone2M);
+for(const [x,z] of [[683.55,5.55],[684.45,5.55],[683.55,6.45],[684.45,6.45]])rb(x-.05,.4,z-.05,x+.05,7.4,z+.05,trimM,{collide:false,cast:false});
+const spTip=add(mesh(new THREE.OctahedronGeometry(.4,0),crystM,false));spTip.position.set(684,8,6);spTip.scale.set(1,1.6,1);
+const arm=add(new THREE.Group());arm.position.set(SP.x,SP.y,SP.z);
+{const bar=mesh(new THREE.BoxGeometry(SP.r,.12,.12),brassM,false);bar.position.x=SP.r/2;arm.add(bar);
+ const moonM=new THREE.MeshStandardMaterial({color:0xfff6d0,emissive:0xffe9a0,emissiveIntensity:.9,roughness:.5});
+ const mn=mesh(new THREE.SphereGeometry(.42,16,12),moonM,false);mn.position.set(SP.r,-.55,0);arm.add(mn);
+ const cap=mesh(new THREE.CylinderGeometry(.2,.3,.16,12),brassM,false);cap.position.set(SP.r,-.08,0);arm.add(cap);
+ const mg=sprite(0xfff2c0,2.4,.6);mg.position.set(SP.r,-.55,0);arm.add(mg);
+ const ch=mesh(new THREE.CylinderGeometry(.03,.03,.5,6),brassM,false);ch.position.set(SP.r,-1.15,0);arm.add(ch);}
+moon.visual=new THREE.Group();
+{const f=fuseMesh(moon.capM);moon.visual.add(f);moon.visual.userData.glow=f.userData.glow;f.userData.glow.scale.setScalar(2.4);}
+moon.visual.position.set(SP.r,-1.8,0);arm.add(moon.visual);
+const moonW=new V3();
+function moonPos(){const a=arm.rotation.y;return moonW.set(SP.x+Math.cos(a)*SP.r,SP.y-1.8,SP.z-Math.sin(a)*SP.r);}
+const ammo=[];
+for(const [t,x,z] of [['crate',680.5,2],['crate',687.5,9.5],['drum',680,9],['gear',688.5,1.2],['crate',678.5,5.5]]){const p=G.addProp(t,x,0,z);root.add(p.obj);if(t==='crate')p.mats[0].color.setHex(0xc0b4ff);ammo.push(p);}
+sign(679,0,1.6,-Math.PI/2,'MOON-LANTERN',['The moon-lantern circles the spire all night long.','Something glowing is dangling underneath it...','Lift a crate (right-click), HOLD right-click to charge, LET GO to throw. Lead your target!'],'#2a1f5a');
 
 // ---------- fuse props ----------
 function makeFuseProp(f,x,y,z,vel){
-  const obj=fuseMesh(f.capM);scene.add(obj);
+  const obj=add(fuseMesh(f.capM));
   const p={type:'fuse',obj,mats:[f.capM],r:.32,h:.8,pos:new V3(x,y,z),vel:vel?vel.clone():new V3(),ext:new V3(),home:f.respawn.clone(),grounded:false,wasGrounded:false,groundCol:null,solidProps:true,canStep:false,bounce:.3,held:false,thrown:false,thrownT:0,power:0,sleep:false,sleepT:0,spin:new V3(),dead:false,fuse:f};
   p.box={min:new V3(x-p.r,y,z-p.r),max:new V3(x+p.r,y+p.h,z+p.r),prop:p};obj.position.set(x,y+p.h/2,z);props.push(p);f.prop=p;return p;
 }
 function release(f,x,y,z,vel){
   if(!f.locked)return;f.locked=false;
-  if(f.visual){f.visual.visible=false;}
+  if(f.visual)f.visual.visible=false;
   if(c.state==='todo')c.start();
   makeFuseProp(f,x,y,z,vel);sparks(new V3(x,y+.4,z),20,0xffe080,5);prog();
 }
 function respawn(f,why){
   const p=f.prop;if(!p||f.installed)return;
   if(p.held&&tk.obj===p){p.held=false;tk.state='idle';tk.obj=null;}
-  puff(new V3(p.pos.x,p.pos.y+.4,p.pos.z),6,0xcfd3d8,.7);
+  puff(new V3(p.pos.x,p.pos.y+.4,p.pos.z),6,0xb8a8ff,.7);
   p.pos.copy(f.respawn);p.vel.set(0,0,0);p.sleep=false;p.sleepT=0;p.thrown=false;p.held=false;G.setGlow(p,0,0);f.lostT=0;
   sparks(new V3(p.pos.x,p.pos.y+.4,p.pos.z),16,0xffe080,4);
   if(why)toast(why,'warn');
 }
-const inRack=(x,z)=>x>-31.6&&x<-23.4&&z>-8.1&&z<8.1;
-function unreachable(p){
-  const y=p.pos.y;if(y<3.2)return false;if(Math.abs(y-6)<.5||Math.abs(y-12)<.5)return false;
-  if(inRack(p.pos.x,p.pos.z)&&y<4.6)return false; // rack top (the fuse's own pedestal is at 4.25)if(p.groundCol&&p.groundCol.prop)return false;return true;
-}
+const inShrine=(x,z)=>x>691.8&&x<705&&z>-20&&z<-12&&!(x<697&&(z<-16.8||z>-15.2));
+const inZone=(x,z,m)=>x>ZX1-m&&x<ZX2+m&&z>ZZ1-m&&z<ZZ2+m;
 
 // ---------- installing ----------
 let installed=0;const anims=[];
 function nInstalled(){return fuses.filter(f=>f.installed).length;}
 function prog(){installed=nInstalled();if(c.state==='active')c.setProgress('Fuses '+installed+'/4');}
 function install(f){
-  const p=f.prop;let s=sockets.find(k=>!k.used&&Math.abs(k.x-p.pos.x)<.01);
-  if(!s){let bd=1e9;for(const k of sockets)if(!k.used){const d=Math.abs(k.x-p.pos.x);if(d<bd){bd=d;s=k;}}}
+  const p=f.prop;let s=null,bd=1e9;for(const k of sockets)if(!k.used){const d=Math.abs(k.z-p.pos.z);if(d<bd){bd=d;s=k;}}
   s.used=true;f.installed=true;
   if(p.held||tk.obj===p){p.held=false;if(tk.obj===p){tk.state='idle';tk.obj=null;}}
   G.setGlow(p,0,0);p.dead=true;const i=props.indexOf(p);if(i>=0)props.splice(i,1);
   p.obj.userData.glow.visible=false;
   if(c.state==='todo')c.start();
-  anims.push({o:p.obj,from:p.obj.position.clone(),r0:p.obj.rotation.clone(),to:new V3(s.x,7.9,-23.32),t:0,s});
+  anims.push({o:p.obj,from:p.obj.position.clone(),r0:p.obj.rotation.clone(),to:new V3(687.95,1.75,s.z),t:0,s});
 }
 function zap(pos,big){
   sparks(pos,big?40:26,0x9ae8ff,big?9:7);sparks(pos,12,0xffe080,5);
-  noise(.4,.45,4500,'highpass');tone(70,.45,'sawtooth',.13,1400);tone(1900,.18,'square',.05,240,.05);
-  G.shake=Math.max(G.shake,big?.5:.22);
+  noise(.4,.35,4500,'highpass');tone(880,.5,'sine',.09,1760);tone(1320,.35,'triangle',.05,660,.05);
+  G.shake=Math.max(G.shake,big?.45:.18);
 }
 function finishInstall(a){
-  const s=a.s;s.lm.color.setHex(0x40ff60);a.o.userData.fil.material=filM;
-  zap(a.o.position,false);shockwave(new V3(a.o.position.x,6,a.o.position.z+.5),2.2,0x80e0ff);
+  a.s.lm.color.setHex(0xffe680);G.setFlag('fuses.in',fuses.filter(f=>f.installed).map(f=>f.id));
+  zap(a.o.position,false);shockwave(new V3(687.8,0,a.o.position.z),2.2,0x9fd8ff);
   prog();drawMeter(installed,true);setTimeout(()=>drawMeter(installed,false),260);
-  if(installed<4)toast(`ZZZAP! Fuse installed — ${installed}/4`,'good');
+  starM.emissiveIntensity=.25+installed*.25;
+  if(installed<4)toast(`ZING! Star fuse installed — ${installed}/4`,'good');
   else startPowerOn();
 }
 
-// ---------- power-on finale ----------
-let powerT=-1,lightList=null;
-function startPowerOn(){
-  powerT=0;lightList=[];scene.traverse(o=>{if(o.isLight)lightList.push({l:o,base:o.intensity});});
-  toast('ALL FOUR FUSES IN! Main power... coming... ON!','gold');zap(BOX,true);
+// ---------- power-on finale (only touches this zone's own materials) ----------
+let powerT=-1;
+function setLit(k){ // k: 0 dark .. 1 fully lit
+  lampM.emissiveIntensity=.08+k*2.2;lineM.color.setRGB(.16+k*.84,.14+k*.76,.28+k*.35);
+  for(const g of lampGlows)g.material.opacity=.75*k;
+  starM.emissive.setHex(k>0?0xffd86a:0x5a3cc0);starM.emissiveIntensity=k>0?.6+k*1.4:1.25;starGlow.material.opacity=.8*k;
+  beam.visible=k>0;beamM.opacity=.22*k;
 }
+function startPowerOn(){powerT=0;toast('ALL FOUR STAR FUSES IN! The relay is... waking... UP!','gold');zap(BOX,true);}
 function updatePower(dt){
   if(powerT<0)return;const t0=powerT;powerT+=dt;const t=powerT;
   if(t<2.2){
-    const on=t<.4?false:Math.random()<(t-.4)/1.8;
-    for(const L of lightList)L.l.intensity=L.base*(on?1:.12);
-    powM.color.setHex(on?0xffffff:0x2a2a2a);
-    if(Math.floor(t*8)!==Math.floor(t0*8)){noise(.08,.12,3000,'bandpass');if(Math.random()<.5)sparks(new V3(rand(25.5,29.5),rand(7,9.4),-23.3),5,0x9ae8ff,4);}
+    const on=t<.4?false:Math.random()<(t-.4)/1.8;setLit(on?1:0);
+    if(Math.floor(t*8)!==Math.floor(t0*8)){tone(rand(600,1400),.1,'sine',.04);if(Math.random()<.5)sparks(new V3(688.2,rand(1.3,3.4),rand(-6.8,-3.2)),5,0x9ae8ff,4);}
   }else{
-    for(const L of lightList)L.l.intensity=L.base*1.2;powM.color.setHex(0xffffff);powerT=-1;
-    sfx.win();zap(BOX,true);
-    const cp=new V3(27.5,6.3,-21.5);
-    for(let i=0;i<12;i++){const a=rand(0,6.28);addPickup('bolt',cp.x,6.3,cp.z,new V3(Math.cos(a)*rand(1,3),rand(5,8),Math.sin(a)*rand(1,3)+1.2));}
-    addPickup('chip',27.5,6,-20.8);
-    c.complete('the factory has power again! +bolts & a golden microchip');
+    powerT=-1;setLit(1);G.setFlag('fuses.lit',true);
+    zap(BOX,true);shockwave(new V3(689.4,0,-5),14,0xffe9a0);[523,659,784,1046,1318].forEach((f,i)=>tone(f,.5,'sine',.06,null,i*.12));
+    const cp=new V3(686.5,0,-5);
+    for(let i=0;i<12;i++){const a=rand(0,6.28);addPickup('bolt',cp.x,.3,cp.z,new V3(Math.cos(a)*rand(1,3)-1,rand(5,8),Math.sin(a)*rand(1,3)));}
+    addPickup('chip',685.5,0,-5);
+    c.complete('the Starlight Relay shines again! +bolts & a golden microchip');
   }
 }
 
 // ---------- Sparky Sue's lines ----------
 function sueLines(){
   const n=nInstalled();
-  if(c.state==='done')return["Look at those lights! Bright as a brand-new bulb.","Thanks, Boltley. Best electrician's assistant I ever had. And the only one who can lift fuses with his brain."];
-  const left=fuses.filter(f=>!f.installed);
-  const hints=left.map(f=>f.locked?f.hint:f.loose);
-  if(c.state==='todo')return["Bzzzt! Oh — hi there! Sparky Sue, factory electrician. Mind the loose wires.",
-    "Those rogue bots blew all FOUR giant fuses and hid them around the factory. No fuses, no proper power!",
-    "They're big glowing glass fuses with metal caps — so you can lift them with your mind (right-click). Look for the golden sparkles.",
-    ...hints,"Bring each one close to this fuse box and it'll snap right in. Then — LIGHTS ON!"];
-  return [n?`${n} of 4 fuses in. The box is humming nicely!`:"No fuses in yet. The box is sulking.",...hints,
-    "Tip: if a fuse goes missing, it rolls back to where you found it."];
+  if(c.state==='done')return["Look at those star-lamps! Bright as a brand-new comet.","Thanks, Boltley. Best electrician's assistant in all of Afterlight. And the only one who can lift fuses with his brain."];
+  const hints=fuses.filter(f=>!f.installed).map(f=>f.locked?f.hint:f.loose);
+  if(c.state==='todo')return["Bzzzt! Oh — hi there! Sparky Sue, star-electrician. Mind the loose starlight.",
+    "Something blew all FOUR star fuses out of my Starlight Relay and scattered them around this island. No fuses, no star-lamps!",
+    "They're glowing glass fuses with brass caps — so you can lift them with your mind (right-click). Look for the golden sparkles.",
+    ...hints,"Bring each one close to the relay and it'll snap right in. Then — LIGHTS ON!"];
+  return [n?`${n} of 4 star fuses in. The relay is humming nicely!`:"No fuses in yet. The relay is sulking.",...hints,
+    "Tip: if a fuse goes missing, it zips back near where you found it."];
 }
 
-// ---------- press memory puzzle ----------
+// ---------- chime memory puzzle ----------
 const S={st:'wait',seq:[],i:0,t:0,idle:0,lit:-1,popT:0};
-function lamp(k,on){for(let i=0;i<4;i++){const b=pbtn[i],o=(k===i||k===9)&&on;b.lm.color.copy(b.base).multiplyScalar(o?1:.18);b.bm.emissiveIntensity=o?1.2:.15;}}
+function lamp(k,on){for(let i=0;i<4;i++){const b=pbtn[i],o=(k===i||k===9)&&on;b.lm.color.copy(b.base).multiplyScalar(o?1:.18);b.bm.emissiveIntensity=o?1.4:.12;}}
 function newSeq(){S.seq=[];for(let i=0;i<4;i++)S.seq.push(Math.floor(Math.random()*4));S.st='show';S.i=0;S.t=-.6;S.lit=-1;}
-function nearPanel(){return player.pos.y<1.2&&Math.abs(player.pos.x)<3.6&&player.pos.z<4&&player.pos.z>-.5;}
-function updatePress(dt){
-  if(S.popT>0){S.popT-=dt;if(S.popT<=0){release(press,0,3.6,4.55,new V3(0,7,-3.6));sfx.clang(1);toast('The press coughed up a GIANT FUSE! Lift it with right-click.','good');}return;}
-  if(!press.locked)return;
+function nearPanel(){return player.pos.y<1.2&&player.pos.x>679.6&&player.pos.x<686.4&&player.pos.z>-19.3&&player.pos.z<-14.5;}
+function updateChimes(dt){
+  if(S.popT>0){S.popT-=dt;if(S.popT<=0){caseMesh.visible=false;release(chimes,683,3.9,-19.2,new V3(0,6,3.4));sfx.clang(1);toast('The chimes spat out a STAR FUSE! Lift it with right-click.','good');}return;}
+  if(!chimes.locked)return;
   S.t+=dt;const near=nearPanel();
-  if(S.st==='wait'){lamp(-1);if(near){newSeq();toast('Watch the lamps... then punch the buttons in the same order!','');}return;}
+  if(S.st==='wait'){lamp(-1);if(near){newSeq();toast('Watch the chimes... then punch them in the same order!','');}return;}
   if(!near&&S.st!=='done'){S.st='wait';lamp(-1);return;}
   if(S.st==='show'){
     if(S.t<0){lamp(-1);return;}
     const k=Math.floor(S.t/.75),ph=S.t-k*.75;
-    if(k>=S.seq.length){lamp(-1);S.st='input';S.i=0;S.idle=0;toast('Your turn! Punch the buttons.','');return;}
-    const on=ph<.5;lamp(S.seq[k],on);if(on&&S.lit!==k){S.lit=k;tone(330+S.seq[k]*110,.35,'square',.05);}
+    if(k>=S.seq.length){lamp(-1);S.st='input';S.i=0;S.idle=0;toast('Your turn! Punch the chimes.','');return;}
+    const on=ph<.5;lamp(S.seq[k],on);if(on&&S.lit!==k){S.lit=k;tone(PNOTE[S.seq[k]],.6,'sine',.09);tone(PNOTE[S.seq[k]]*2,.4,'triangle',.02);}
     return;
   }
-  if(S.st==='input'){S.idle+=dt;if(S.lit>=0&&S.t>.25){lamp(-1);S.lit=-1;}if(S.idle>9){toast('Watch again...','');S.st='show';S.t=-.4;S.lit=-1;}return;}
-  if(S.st==='fail'){lamp(-1);if(Math.floor(S.t*6)%2===0)for(const b of pbtn)b.lm.color.setHex(0xff2010);if(S.t>1.2){newSeq();}return;}
+  if(S.st==='input'){S.idle+=dt;if(S.lit>=0&&S.t>.25){lamp(-1);S.lit=-1;}if(S.idle>9){toast('Listen again...','');S.st='show';S.t=-.4;S.lit=-1;}return;}
+  if(S.st==='fail'){lamp(-1);if(Math.floor(S.t*6)%2===0)for(const b of pbtn)b.lm.color.setHex(0xff2050);if(S.t>1.2){newSeq();}return;}
 }
-function pressPunch(k){
-  if(S.st!=='input')return;S.idle=0;lamp(k,true);S.lit=k;S.t=0;tone(330+k*110,.25,'square',.06);
-  if(S.seq[S.i]!==k){S.st='fail';S.t=0;tone(120,.5,'sawtooth',.12,60);toast('BZZT! Wrong order — watch again.','warn');return;}
+function chimePunch(k){
+  if(S.st!=='input')return;S.idle=0;lamp(k,true);S.lit=k;S.t=0;tone(PNOTE[k],.5,'sine',.1);tone(PNOTE[k]*2,.3,'triangle',.025);
+  const b=pbtn[k].b;b.rotation.x=.35;setTimeout(()=>b.rotation.x=0,180);
+  if(S.seq[S.i]!==k){S.st='fail';S.t=0;tone(160,.5,'sawtooth',.08,80);toast('BWONG! Wrong order — watch again.','warn');return;}
   S.i++;
-  if(S.i>=S.seq.length){S.st='done';lamp(9,true);G.shake=.4;sfx.slam(.6);puff(new V3(0,3.8,5),10,0x8a8f96,1.2);
-    S.popT=.45;}
+  if(S.i>=S.seq.length){S.st='done';lamp(9,true);G.shake=.3;[1046,1318,1568].forEach((f,i)=>tone(f,.4,'sine',.07,null,i*.1));puff(new V3(683,4.3,-19.2),10,0xb8a8ff,1);S.popT=.45;}
 }
 
-// ---------- punches (vault button + press buttons) ----------
+// ---------- punches (shrine switch + chimes) ----------
 let prevPT=0;const _f=new V3();
 function onPunch(){
   const fx=Math.sin(player.facing),fz=Math.cos(player.facing);
   _f.set(player.pos.x+fx*.75,0,player.pos.z+fz*.75);
-  if(vault.locked&&Math.abs(player.pos.y-6)<.6&&Math.hypot(_f.x-VBTN.x,_f.z-VBTN.z)<.8){
-    vbtn.position.y=6.98;setTimeout(()=>vbtn.position.y=7.04,250);vbM.emissiveIntensity=2;sfx.punch();
-    vault.locked='tube';vault.tubeT=0;noise(.9,.35,1400,'bandpass');tone(200,.8,'sine',.08,900);puff(new V3(24.2,8.3,-31.25),6,0xcfd3d8,.6);
-    vault.visual.visible=false;toast('WHOOSH! The fuse zoomed into the pneumatic tube!','good');return;
+  if(shrine.locked===true&&player.pos.y<.6&&Math.hypot(_f.x-SBTN.x,_f.z-SBTN.z)<.85){
+    sbtn.position.y=.98;setTimeout(()=>sbtn.position.y=1.04,250);sbM.emissiveIntensity=2.5;sfx.punch();
+    shrine.locked='rise';shrine.riseT=0;tone(300,1.1,'sine',.08,1200);noise(.9,.2,2500,'bandpass');
+    toast('WHUMM! The fuse is rising on the beam of light...','good');return;
   }
-  if(press.locked&&nearPanel()&&player.pos.z>2.3){let best=-1,bd=.7;for(let i=0;i<4;i++){const d=Math.hypot(_f.x-PX[i],_f.z-3.8);if(d<bd){bd=d;best=i;}}if(best>=0)pressPunch(best);}
+  if(chimes.locked&&nearPanel()&&player.pos.z<-17){let best=-1,bd=.75;for(let i=0;i<4;i++){const d=Math.hypot(_f.x-PX[i],_f.z-CHZ);if(d<bd){bd=d;best=i;}}if(best>=0)chimePunch(best);}
 }
 
 // ---------- main tick ----------
 const _a=new V3(),_b=new V3(),_cp=new V3();
 let sparkT=0,hintT=0;
 G.onTick(dt=>{
+  if(!here())return;
   const t=G.time;
-  // punch detection (punchT is set to .3 by punch())
   if(player.punchT>prevPT+.05)onPunch();prevPT=player.punchT;
-  updatePress(dt);
-  // pneumatic tube travel
-  if(vault.locked==='tube'){vault.tubeT+=dt;if(vault.tubeT>1.1){vault.locked=true;release(vault,24.2,7.6,-23.25,new V3(0,1.5,2.6));vbM.emissiveIntensity=.15;vbM.color.setHex(0x40ff60);vbM.emissive.setHex(0x20a030);puff(new V3(24.2,8.1,-23.2),8,0xcfd3d8,.7);sfx.clang(.8);toast('...and it popped out next to the fuse box! Crawl back out and lift it in.','good');}}
-  // rack clamp
-  if(rack.locked&&player.pos.y>3.85&&Math.hypot(player.pos.x+24.5,player.pos.z+5.5)<2.2){clampM.emissive.setHex(0x20ff40);clampM.emissiveIntensity=.5;sfx.bleep();tone(600,.3,'sine',.08,1200);
-    release(rack,-24.5,4.25,-5.5);toast('Magnet clamp released! Lift the fuse with right-click and carry it to Sparky Sue.','good');}
-  // crane: knock the fuse off with a thrown prop
-  if(crane.locked){const cpw=cranePos();
-    for(const p of props){if(p.held||p.dead||p.fuse===crane)continue;const sp=p.vel.length();if(!(p.thrown||sp>8))continue;
+  arm.rotation.y+=SP.w*dt;star.rotation.y+=dt*.6;spTip.rotation.y+=dt;
+  for(let i=0;i<platCry.length;i++){platCry[i].rotation.y+=dt*.8;platCry[i].position.y=PLATS[i][2]-.75+Math.sin(t*1.5+i)*.06;}
+  if(c.state==='done'&&powerT<0){for(let i=0;i<lampGlows.length;i++)lampGlows[i].material.opacity=.6+Math.sin(t*2+i)*.15;return;}
+  updateChimes(dt);
+  // shrine: fuse rises through the roof, then drops outside
+  if(shrine.locked==='rise'){shrine.riseT+=dt;const v=shrine.visual;v.position.y=1.5+shrine.riseT*shrine.riseT*3.5;v.rotation.y+=dt*8;altarBeam.material.opacity=.18+shrine.riseT*.5;
+    if(shrine.riseT>1.3){shrine.locked=true;altarBeam.visible=false;release(shrine,697,5.5,-11.2,new V3(-2,2,1.2));sbM.color.setHex(0x80ff9a);sbM.emissive.setHex(0x30c060);sbM.emissiveIntensity=.4;
+      sparks(new V3(697,5.5,-11.2),16,0xffe080,5);sfx.clang(.8);toast('...it phased out through the roof and landed outside! Crawl back out and lift it.','good');}}
+  // stack: clamp opens when Boltley lands on the top platform
+  if(stack.locked&&player.pos.y>4.85&&player.grounded&&Math.abs(player.pos.x-703)<1.5&&Math.abs(player.pos.z-3.5)<1.5){clampM.emissive.setHex(0x40ffa0);clampM.emissiveIntensity=.6;sfx.bleep();tone(600,.3,'sine',.08,1200);
+    release(stack,703,5.25,3.5);toast('Star clamp released! Lift the fuse with right-click and bring it to the relay.','good');}
+  // moon: knock the fuse off with a thrown prop
+  if(moon.locked){const mp=moonPos();
+    for(const p of props){if(p.held||p.dead||p.fuse)continue;if(!(p.thrown||p.vel.lengthSq()>64))continue;
       _b.set(p.pos.x,p.pos.y+p.h/2,p.pos.z);_a.copy(_b).addScaledVector(p.vel,-dt*1.5);
-      // closest point on segment a-b to cpw
-      _cp.copy(_b).sub(_a);const L2=_cp.lengthSq();let u=L2>1e-6?clamp(_cp.dot(_f.copy(cpw).sub(_a))/L2,0,1):0;_cp.multiplyScalar(u).add(_a);
-      if(_cp.distanceTo(cpw)<.95+p.r){
-        crane.visual.visible=false;sfx.clang(1);sparks(cpw,24,0xffe080,6);G.shake=Math.max(G.shake,.2);
-        release(crane,cpw.x,cpw.y-.4,cpw.z,new V3(p.vel.x*.04,1,p.vel.z*.04));p.vel.multiplyScalar(-.3);
-        toast('BONK! The fuse fell off the crane!','good');break;}
+      _cp.copy(_b).sub(_a);const L2=_cp.lengthSq();const u=L2>1e-6?clamp(_cp.dot(_f.copy(mp).sub(_a))/L2,0,1):0;_cp.multiplyScalar(u).add(_a);
+      if(_cp.distanceTo(mp)<1.05+p.r){
+        moon.visual.visible=false;sfx.clang(1);sparks(mp,24,0xffe080,6);G.shake=Math.max(G.shake,.2);
+        release(moon,mp.x,mp.y-.4,mp.z,new V3(p.vel.x*.04,1,p.vel.z*.04));p.vel.multiplyScalar(-.3);
+        toast('BONK! The fuse fell off the moon-lantern!','good');break;}
     }}
-  // released fuses: install near box, respawn when lost, sparkle
+  // released fuses: install near the relay, respawn when lost, sparkle
   for(const f of fuses){
     const p=f.prop;if(!p||f.installed)continue;
     const cy=p.pos.y+p.h/2;
-    if(!(p.held&&tk.state==='charging')&&Math.hypot(p.pos.x-BOX.x,p.pos.z-BOX.z)<2.6&&cy>6&&cy<10.5){install(f);continue;}
-    if(p.pos.y<-3||Math.abs(p.pos.x)>32.5||Math.abs(p.pos.z)>32.5){respawn(f,'A fuse got lost — it zipped back to its hiding spot!');continue;}
-    if(!p.held&&p.sleep&&unreachable(p)){f.lostT+=dt;if(f.lostT>4)respawn(f,'That fuse landed somewhere silly — it zipped back to its hiding spot!');}else f.lostT=0;
-    const g=p.obj.userData.glow;g.material.opacity=.45+Math.sin(t*4+fuses.indexOf(f))*.25;
+    if(!(p.held&&tk.state==='charging')&&Math.hypot(p.pos.x-BOX.x,p.pos.z-BOX.z)<3&&cy>.2&&cy<4){install(f);continue;}
+    if(p.pos.y<-3){respawn(f,'A fuse fell into the void — it zipped back near where you found it!');continue;}
+    const bad=!p.held&&(!inZone(p.pos.x,p.pos.z,1)||(p.sleep&&inShrine(p.pos.x,p.pos.z)));
+    if(bad){f.lostT+=dt;if(f.lostT>3)respawn(f,'That fuse wandered off — it zipped back near where you found it!');}else f.lostT=0;
+    p.obj.userData.glow.material.opacity=.45+Math.sin(t*4+fuses.indexOf(f))*.25;
   }
   for(const f of fuses)if(f.locked&&f.visual&&f.visual.visible){const g=f.visual.userData.glow;if(g)g.material.opacity=.55+Math.sin(t*4+fuses.indexOf(f))*.3;}
-  // occasional sparkle particles at hidden fuses near the player
   sparkT-=dt;if(sparkT<=0){sparkT=.35;for(const f of fuses){if(f.installed)continue;let pos=null;
-    if(f.prop){pos=_a.set(f.prop.pos.x,f.prop.pos.y+.5,f.prop.pos.z);}else if(f.visual&&f.visual.visible){pos=f===crane?_a.copy(cranePos()):f.visual.getWorldPosition(_a);}
+    if(f.prop)pos=_a.set(f.prop.pos.x,f.prop.pos.y+.5,f.prop.pos.z);else if(f.visual&&f.visual.visible)pos=f===moon?_a.copy(moonPos()):f.visual.getWorldPosition(_a);
     if(pos&&pos.distanceTo(player.pos)<30)sparks(pos,2,0xfff0a0,1.6);}}
-  // installing animation
   for(let i=anims.length-1;i>=0;i--){const a=anims[i];a.t+=dt/.4;const k=Math.min(1,a.t);a.o.position.lerpVectors(a.from,a.to,k*k*(3-2*k));a.o.rotation.set(lerp(a.r0.x,0,k),lerp(a.r0.y,0,k),lerp(a.r0.z,0,k));if(k>=1){anims.splice(i,1);finishInstall(a);}}
   updatePower(dt);
-  // a gentle nudge when carrying a fuse
-  hintT-=dt;if(hintT<=0&&tk.obj&&tk.obj.fuse){hintT=20;toast('Carry the fuse to the fuse box on Floor 2 east (by Sparky Sue).','');}
+  hintT-=dt;if(hintT<=0&&tk.obj&&tk.obj.fuse){hintT=20;toast('Carry the star fuse to the Starlight Relay in the middle of this island.','');}
 });
+
+// ---------- saved state: already finished -> build the lit relay, no rewards ----------
+// (and fuses installed in an earlier session stay installed)
+function preinstall(f){
+  const s=sockets.find(k=>!k.used);s.used=true;s.lm.color.setHex(0xffe680);f.locked=false;f.installed=true;if(f.visual)f.visual.visible=false;
+  const o=add(fuseMesh(f.capM));o.position.set(687.95,1.75,s.z);o.userData.glow.visible=false;
+  if(f===shrine){altarBeam.visible=false;sbM.color.setHex(0x80ff9a);sbM.emissive.setHex(0x30c060);sbM.emissiveIntensity=.4;}
+  if(f===chimes){caseMesh.visible=false;S.st='done';}
+  if(f===stack)clampM.emissive.setHex(0x40ffa0);
+}
+if(DONE){for(const f of fuses)preinstall(f);installed=4;drawMeter(4);setLit(1);}
+else{const saved=G.getFlag('fuses.in');if(Array.isArray(saved)&&saved.length){for(const f of fuses)if(saved.includes(f.id))preinstall(f);
+  installed=nInstalled();drawMeter(installed);starM.emissiveIntensity=.25+installed*.25;if(c.state==='todo'){c.state='active';prog();}}}
 // expose for tests / other modules
-G.fuses={fuses,sockets,c,S,cranePos,release,respawn,get installed(){return nInstalled();}};
+G.fuses={fuses,sockets,c,S,moonPos,release,respawn,ammo,get installed(){return nInstalled();}};
