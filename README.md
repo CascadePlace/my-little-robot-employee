@@ -85,7 +85,7 @@ When both locks are lit, walk back to the gate to watch it open, then step throu
 
 ## Level 2: the Clockwork Rift
 
-Hop along the floating path to a giant clock-dial ring. **Corrupted Clockbolt** — a huge ornate clock with a bolt-headed robot torso on top — rises in the middle while you run around the ring. It bends time: slow-time sectors, rewind orbs that send you 3 seconds back, low and high hand sweeps (jump or crouch), a Time Freeze you hide from behind the pillars, and a chime shockwave on every hour. It shrugs off everything until you jam its glowing **Tick-Cogs** on the ring wall (punch them or hit them with metal); then it is **stunned** for a few seconds — throw metal at it, charging for bigger hits. Three phases; beat it for the Level 2 victory card, then walk back through the gate to Afterlight.
+The bridge is out, so first take the **Clockwork Climb** from the east side of the arrival island: floating steps, spinning gear wheels, pendulum swings, Tick-Tock blocks that blink in and out on the beat, a clock-tower spiral, shuttle slabs and a drop down to the ring. Four glowing checkpoint pads save your spot, and falling off just rewinds you to the last one. Reaching the ring folds out a shortcut bridge back to the gate (it stays for later visits). Then step onto the giant clock-dial ring. **Corrupted Clockbolt** — a huge ornate clock with a bolt-headed robot torso on top — rises in the middle while you run around the ring. It bends time: slow-time sectors, rewind orbs that send you 3 seconds back, low and high hand sweeps (jump or crouch), a Time Freeze you hide from behind the pillars, and a chime shockwave on every hour. It shrugs off everything until you jam its glowing **Tick-Cogs** on the ring wall (punch them or hit them with metal); then it is **stunned** for a few seconds — throw metal at it, charging for bigger hits. Three phases; beat it for the Level 2 victory card, then walk back through the gate to Afterlight.
 
 ## Files
 
@@ -94,6 +94,7 @@ Hop along the floating path to a giant clock-dial ring. **Corrupted Clockbolt** 
 | `index.html` | The engine (rendering, player, telekinesis, enemies, HUD, touch controls, regions, save) and the factory tutorial |
 | `levels/afterlight.js` | Afterlight hub: sky, islands, bridges, Spirit Gate, Lumen, hub objective |
 | `levels/clockrealm.js` | The Clockwork Rift and the Corrupted Clockbolt boss fight |
+| `levels/riftclimb.js` | The Clockwork Climb: the platforming course from the Rift's arrival gate to the clock ring |
 | `missions/databots.js`, `missions/clocktower.js` | The two main missions |
 | `challenges/*.js` | The six side missions (bowling, sorting, timetrial, hoops, fuses, wisps) |
 

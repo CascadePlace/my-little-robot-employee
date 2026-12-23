@@ -106,9 +106,8 @@ function edges(x1,z1,x2,z2,y=0){const t=.09;bx(x1,y-.04,z1-t,x2,y+.05,z1+t,gEdge
 function rockUnder(x,z,r,h,y=-1){const m=mesh(new THREE.ConeGeometry(r,h,7),mRock,false);m.rotation.x=PI;add(m,x,y-h/2,z);return m;}
 // arrival island
 bx(1190,-1.2,20,1210,0,40,mStone,{tile:4,cast:false});edges(1190,20,1210,40);rockUnder(1200,30,12,16,-1.2);
-// path (two small hops) and the ring-entrance landing
-for(const [z1,z2] of [[14.2,20],[8.8,13.2],[4.4,7.8]]){bx(1197,-.8,z1,1203,0,z2,mStone,{tile:3,cast:false});edges(1197,z1,1203,z2);rockUnder(1200,(z1+z2)/2,3.4,6,-.8);}
-bx(1196,-1,-3.2,1204,0,4.4,mStone,{tile:3,cast:false});edges(1196,-3,1204,4.4);
+// the ring-entrance landing (the old path is gone: levels/riftclimb.js builds the Clockwork Climb from the arrival island to here)
+bx(1196,-1,-3.2,1204,0,13,mStone,{tile:3,cast:false});edges(1196,-3,1204,13);rockUnder(1200,6,5,8,-1);
 for(const s of [-1,1]){const x=1200+s*4;bx(x-.12,0,-2.6,x+.12,1.1,4.4,mBrass,{tile:1});}
 // ---- ring floor colliders: thin z-strips of the annulus (finer near the pit edge) ----
 {let z=-19.7;while(z<19.7){const dz=Math.abs(z)>5&&Math.abs(z)<12.5?.5:1.2;const z0=z,z1=Math.min(19.7,z+dz);z=z1;
@@ -171,18 +170,18 @@ let portal;
   portal=new THREE.Mesh(new THREE.PlaneGeometry(6.5,9.2),new THREE.MeshBasicMaterial({map:portalTex,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));add(portal,1200,4.6,z);
   const gl=new THREE.Sprite(glowMat(0x9a70ff,.5));gl.scale.set(12,14,1);add(gl,1200,5,z+.3);}
 let signGroups=[];
-capture(()=>{M.makeSign(1195.5,0,27,0,'THE CLOCKWORK RIFT',['THE CLOCKWORK RIFT — where broken time leaks out of the world.','Something huge is ticking at the end of this path. It controls TIME.','Tip: it is shielded by broken time. Jam its glowing Tick-Cogs to stun it, then throw metal!','The gate behind you leads back to Afterlight.'],'#4a2a10');
+capture(()=>{M.makeSign(1195.5,0,27,0,'THE CLOCKWORK RIFT',['THE CLOCKWORK RIFT — where broken time leaks out of the world.','Something huge is ticking in the great clock ring. It controls TIME.','The bridge is broken, so take the CLOCKWORK CLIMB: it starts on the east side of this island.','Tip: it is shielded by broken time. Jam its glowing Tick-Cogs to stun it, then throw metal!','The gate behind you leads back to Afterlight.'],'#4a2a10');
   M.makeSign(1205.2,0,32.4,PI,'TO AFTERLIGHT',['The gate home. Walk through it to return to Afterlight.','(It won\'t let you leave while a fight is on — finish what you started!)'],'#3a2470');});
 
 // ---- decorations: floating gears, broken giant gears, clock hands, rocks, sand, motes, sky ----
 {const gg=gearGeo(1,12,.25),N=26;const im=new THREE.InstancedMesh(gg,mBronze,N);deco.gears=[];
-  for(let i=0;i<N;i++){let x,z;do{x=CX+rand(-75,75);z=rand(-95,60);}while(Math.abs(x-CX)<26&&z>-48&&z<44);
+  for(let i=0;i<N;i++){let x,z;do{x=CX+rand(-75,75);z=rand(-95,60);}while(x>CX-26&&x<CX+68&&z>-48&&z<44);
     deco.gears.push({p:new V3(x,rand(-12,26),z),s:rand(.8,4),rx:rand(0,PI),ry:rand(0,PI),rz:0,sp:rand(-.6,.6)});}
   im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.frustumCulled=false;root.add(im);deco.gim=im;
-  const big=gearGeo(1,18,.18,3);for(const [x,y,z,s,rx,ry] of [[1182,-3,14,7,.3,1.2],[1222,-2,0,9,-.4,.4],[1176,4,-30,10,.2,1.7],[1226,6,-46,8,.6,-.3],[1200,-6,-58,12,1.3,0]]){const m=mesh(big,mBronze,false);m.scale.set(s,s,s*1.6);m.rotation.set(rx,ry,0);add(m,x,y,z);}
-  const hg=handGeo(1,.12,.04);for(const [x,y,z,s,rz,ry] of [[1188,8,24,9,.8,.4],[1214,10,10,12,-2.2,-.5],[1180,14,-16,14,2.6,1.2],[1222,12,-34,11,-.6,-1]]){const m=mesh(hg,mBrass,false);m.scale.set(s,s,s*4);m.rotation.set(0,ry,rz);add(m,x,y,z);}
+  const big=gearGeo(1,18,.18,3);for(const [x,y,z,s,rx,ry] of [[1182,-3,14,7,.3,1.2],[1236,-7,-34,9,-.4,.4],[1176,4,-30,10,.2,1.7],[1226,6,-46,8,.6,-.3],[1200,-6,-58,12,1.3,0]]){const m=mesh(big,mBronze,false);m.scale.set(s,s,s*1.6);m.rotation.set(rx,ry,0);add(m,x,y,z);}
+  const hg=handGeo(1,.12,.04);for(const [x,y,z,s,rz,ry] of [[1188,8,24,9,.8,.4],[1170,9,8,12,-2.2,-.5],[1180,14,-16,14,2.6,1.2],[1222,12,-34,11,-.6,-1]]){const m=mesh(hg,mBrass,false);m.scale.set(s,s,s*4);m.rotation.set(0,ry,rz);add(m,x,y,z);}
   const rg=new THREE.DodecahedronGeometry(1,0),N2=14,rim=new THREE.InstancedMesh(rg,mRock,N2);
-  for(let i=0;i<N2;i++){let x,z;do{x=CX+rand(-60,60);z=rand(-80,55);}while(Math.abs(x-CX)<24&&z>-46&&z<44);const s=rand(1.5,5);_e.set(rand(0,3),rand(0,3),rand(0,3));_q.setFromEuler(_e);_m4.compose(_a.set(x,rand(-15,18),z),_q,_s.set(s,s*.7,s));rim.setMatrixAt(i,_m4);}rim.frustumCulled=false;root.add(rim);
+  for(let i=0;i<N2;i++){let x,z;do{x=CX+rand(-60,60);z=rand(-80,55);}while(x>CX-24&&x<CX+68&&z>-46&&z<44);const s=rand(1.5,5);_e.set(rand(0,3),rand(0,3),rand(0,3));_q.setFromEuler(_e);_m4.compose(_a.set(x,rand(-15,18),z),_q,_s.set(s,s*.7,s));rim.setMatrixAt(i,_m4);}rim.frustumCulled=false;root.add(rim);
   // frozen falling sand: streams of grains hanging in the air
   const pos=[];deco.sand=[];for(const [x,z,top,len] of [[1188,24,9,14],[1213,17,11,16],[1184,-8,13,18],[1217,-12,12,15],[1190,-44,14,20],[1213,-40,10,16],[1206.5,17,6.6,8],[1193.5,11,6.6,8],[1179,6,16,20]]){for(let i=0;i<46;i++){const y=top-Math.random()*len;pos.push(x+rand(-.25,.25),y,z+rand(-.25,.25));}deco.sand.push([top,top-len-6]);}
   const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
