@@ -26,10 +26,11 @@ function woodTex(water,cracked){return M.tex(128,128,(g,w,h)=>{
   else{g.fillStyle='rgba(52,30,12,.82)';g.beginPath();for(let i=0;i<6;i++){const a=i/6*Math.PI*2+Math.PI/6;g.lineTo(Math.cos(a)*17,-14+Math.sin(a)*11);}g.closePath();g.fill();
     g.fillRect(-6,-4,12,34);g.fillStyle='rgba(180,122,64,.9)';for(let y=2;y<30;y+=6)g.fillRect(-7,y,14,2);g.fillRect(-18,-15,36,2);}
   g.restore();
-  if(cracked){g.lineCap='round';for(let k=0;k<3;k++){let x=64+rnd(-10,10),y=64+rnd(-10,10);const a=k*2.1+rnd(-.4,.4);
+  if(cracked){g.lineCap='round';for(let k=0;k<4;k++){let x=64+rnd(-10,10),y=64+rnd(-10,10);const a=k*1.57+rnd(-.4,.4);
       g.beginPath();g.moveTo(x,y);for(let s=0;s<5;s++){x+=Math.cos(a)*rnd(6,11)+rnd(-5,5);y+=Math.sin(a)*rnd(6,11)+rnd(-5,5);g.lineTo(x,y);}
-      g.strokeStyle='#e0b070';g.lineWidth=4;g.stroke();g.strokeStyle='#1e0e04';g.lineWidth=2.2;g.stroke();}
-    g.fillStyle='rgba(30,14,4,.18)';g.fillRect(0,0,w,h);}
+      g.strokeStyle='#ecc080';g.lineWidth=7;g.stroke();g.strokeStyle='#1a0a02';g.lineWidth=3.6;g.stroke();}
+    g.fillStyle='#1a0a02';g.beginPath();g.moveTo(w-13,13);g.lineTo(w-34,13);g.lineTo(w-22,24);g.lineTo(w-13,38);g.fill();
+    g.fillStyle='rgba(30,14,4,.22)';g.fillRect(0,0,w,h);}
 },false);}
 const GEO=new THREE.BoxGeometry(1,1,1).translate(0,.5,0);
 const LOOKS=[[0,0],[0,1],[1,0],[1,1]].map(([wa,cr])=>{const t=woodTex(wa,cr);return new THREE.MeshStandardMaterial({map:t,roughness:.85,metalness:0,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.08});});
@@ -79,7 +80,7 @@ function addWoodCrate(x,y,z,o={}){
   const c={x,y,z,hy:y,s,region,rot:o.rot??rnd(-.1,.1),maxHp:o.hp||(s<.85?1:2),loot:o.loot||'random',water:o.loot==='water',respawn:o.respawn===false?0:(o.respawn||RESPAWN),
     hp:0,broken:false,brokenT:0,wob:0,wx:1,wz:0,pop:1,vy:0,fall:false,id:o.id||region+':'+Math.round(x*10)+','+Math.round(y*10)+','+Math.round(z*10)};
   c.hp=c.maxHp;
-  c.col={min:new V3(x-s/2,y,z-s/2),max:new V3(x+s/2,y+s,z+s/2),mesh:null,noRay:true,noCheckpoint:true,woodCrate:c};
+  c.col={min:new V3(x-s/2,y,z-s/2),max:new V3(x+s/2,y+s,z+s/2),mesh:null,noCheckpoint:true,woodCrate:c};
   const t=wcSave()[c.id];if(t&&c.respawn&&Date.now()-t<c.respawn*1000){c.broken=true;c.brokenT=(Date.now()-t)/1000;}else M.colliders.push(c.col);
   r.crates.push(c);all.push(c);r.dirty=true;return c;}
 function syncCol(c){const h=c.s/2;c.col.min.set(c.x-h,c.y,c.z-h);c.col.max.set(c.x+h,c.y+c.s,c.z+h);}
@@ -96,7 +97,7 @@ function smash(c,fx=0,fz=0){const r=getReg(c.region);c.broken=true;c.brokenT=0;c
   const hurt=M.player.hp<60,small=c.s<.85;
   const water=c.loot==='water'||(c.loot==='random'&&Math.random()<(hurt?.5:.25));
   const nb=c.loot==='water'?1+(Math.random()*2|0):small?1+(Math.random()*3|0):2+(Math.random()*4|0);
-  for(let k=0;k<nb+(water?1:0);k++){let a=rnd(0,6.283),h=rnd(1,2.4);
+  for(let k=0;k<nb+(water?1:0);k++){let a=rnd(0,6.283),h=rnd(.8,1.7);
     for(let tries=0;tries<5;tries++){if(M.groundBelow(c.x+Math.sin(a)*1.5,c.y+.5,c.z+Math.cos(a)*1.5)>=c.y-.3)break;a+=1.26;if(tries===4)h=0;}
     M.addPickup(k<nb?'bolt':'water',c.x,cy,c.z,new V3(Math.sin(a)*h,rnd(4.5,6.5),Math.cos(a)*h));}
   if(c.respawn){wcSave()[c.id]=Date.now();M.saveGame();}
@@ -107,10 +108,11 @@ function canRespawn(c){const h=c.s/2+.35,here=M.currentRegion===c.region,P=M.pla
   const hits=(x,y,z,rr,hh)=>Math.abs(x-c.x)<h+rr&&Math.abs(z-c.z)<h+rr&&y<y1&&y+hh>y0-.1;
   for(const e of M.enemies)if(!e.dead&&hits(e.pos.x,e.pos.y,e.pos.z,e.r,e.h))return false;
   for(const p of M.props)if(!p.dead&&!p.held&&hits(p.pos.x,p.pos.y,p.pos.z,p.r,p.h))return false;
-  for(const p of M.pickups)if(hits(p.pos.x,p.pos.y,p.pos.z,.2,.6))return false;
   for(const o of getReg(c.region).crates)if(o!==c&&!o.broken&&hits(o.x,o.y,o.z,o.s/2,o.s))return false;
   return true;}
-function respawn(c){const g=M.groundBelow(c.x,c.hy+.3,c.z);c.y=g>c.hy-3?g:c.hy;syncCol(c);M.colliders.push(c.col);c.broken=false;c.hp=c.maxHp;c.pop=0;c.wob=0;
+// loot still lying where a crate appears or lands (e.g. a bottle at full power) is nudged out, not buried
+function clearLoot(c){const h=c.s/2+.45;for(const p of M.pickups){const dx=p.pos.x-c.x,dz=p.pos.z-c.z;if(Math.abs(dx)<h&&Math.abs(dz)<h&&p.pos.y<c.y+c.s+.3&&p.pos.y>c.y-.5){const L=Math.hypot(dx,dz),ux=L>.01?dx/L:1,uz=L>.01?dz/L:0;p.pos.x=c.x+ux*h*1.45;p.pos.z=c.z+uz*h*1.45;p.pos.y=Math.max(p.pos.y,M.groundBelow(p.pos.x,p.pos.y+.4,p.pos.z));}}}
+function respawn(c){const g=M.groundBelow(c.x,c.hy+.3,c.z);c.y=g>c.hy-3?g:c.hy;syncCol(c);clearLoot(c);M.colliders.push(c.col);c.broken=false;c.hp=c.maxHp;c.pop=0;c.wob=0;
   delete wcSave()[c.id];getReg(c.region).dirty=true;}
 
 // ---------- hooks: punches and thrown metal ----------
@@ -139,7 +141,7 @@ M.onTick(dt=>{fr++;
     for(const c of r.crates){if(c.broken)continue;
       if(c.wob>0){c.wob=Math.max(0,c.wob-dt*3.2);anim=true;}
       if(c.pop<1){c.pop=Math.min(1,c.pop+dt*2.5);anim=true;}
-      if(c.fall){c.vy-=24*dt;const g=M.groundBelow(c.x,c.y+.1,c.z);c.y+=c.vy*dt;if(c.y<=g){c.y=g;c.fall=false;if(c.vy<-3)sThud(vol(c));c.vy=0;if(g<c.hy-30){c.broken=true;const i=M.colliders.indexOf(c.col);if(i>=0)M.colliders.splice(i,1);}}syncCol(c);anim=true;}}
+      if(c.fall){c.vy-=24*dt;const g=M.groundBelow(c.x,c.y+.1,c.z);c.y+=c.vy*dt;if(c.y<=g){c.y=g;c.fall=false;if(c.vy<-3)sThud(vol(c));c.vy=0;clearLoot(c);if(g<c.hy-30){c.broken=true;const i=M.colliders.indexOf(c.col);if(i>=0)M.colliders.splice(i,1);}}syncCol(c);anim=true;}}
     if(anim||r.dirty)rebuild(r);
     if(fr%10===0)seeTip(r);}
   if(plActive||planks.some(p=>p.life>0))updatePlanks(dt);});
@@ -161,14 +163,15 @@ const PLACE={
     [705.9,0,10.9],[674.7,0,-20.9],[704,3.6,-19,{size:'small'}],                 // Power Surge (+ shrine ledge)
     [496.1,0,8.9,{loot:'water'}],[496.1,0,-17.9]],                              // Wisp Hollow
   clockrealm:[[1192.5,0,22.5],[1207.5,0,22.6],[1192.6,0,37.6,{size:'small'}],[1196.8,0,.8,{size:'small'}],[1203.2,0,-1.8,{size:'small'}]]};
-function freeAt(x,y,z,s){const h=s/2;if(M.groundBelow(x,y+.6,z)<y-.6)return false;
-  for(const c of M.colliders){if(c.woodCrate)continue;if(c.max.x<=x-h||c.min.x>=x+h||c.max.z<=z-h||c.min.z>=z+h||c.max.y<=y+.05||c.min.y>=y+s)continue;return false;}return true;}
+function freeAt(x,y,z,s){const h=s/2;if(M.groundBelow(x,y+.6,z)<y-.6&&!all.some(o=>Math.abs(o.x-x)<o.s/2&&Math.abs(o.z-z)<o.s/2&&Math.abs(o.hy+o.s-y)<.1))return false; // needs a floor (or a crate of the stack below)
+  for(const c of M.colliders){if(c.woodCrate)continue;if(c.max.x<=x-h||c.min.x>=x+h||c.max.z<=z-h||c.min.z>=z+h||c.max.y<=y+.05||c.min.y>=y+s)continue;return false;}
+  for(const o of all)if(Math.abs(o.x-x)<(o.s+s)/2&&Math.abs(o.z-z)<(o.s+s)/2&&o.hy<y+s-.05&&o.hy+o.s>y+.05)return false;return true;}
 function placeAll(){if(placeAll.done)return;placeAll.done=true;let n=0;
   for(const k in PLACE)for(const [x,y,z,o] of PLACE[k]){const s=SIZES[o&&o.size]||1,g=M.groundBelow(x,y+.6,z),yy=g>y-.6?g:y;
     if(!freeAt(x,yy,z,s)){console.info('woodCrates: skipped',k,x,y,z);continue;}addWoodCrate(x,y,z,Object.assign({region:k},o||{}));n++;}
   for(const k in regs){settle(regs[k]);rebuild(regs[k]);}
   // tutorial hint sign beside the first crate (off Rick's path)
-  const n0=M.scene.children.length;M.makeSign(9.1,0,18.4,0,'WOODEN CRATES',['WOODEN CRATES — they are wood, so your mind-lift will not budge them.','PUNCH them to smash them open (big ones take two whacks), or hit them with thrown metal.','Inside: bolts, and sometimes a water bottle to cool you down!']);
+  const n0=M.scene.children.length;M.makeSign(9.6,0,16.9,0,'WOODEN CRATES',['WOODEN CRATES — they are wood, so your mind-lift will not budge them.','PUNCH them to smash them open (big ones take two whacks), or hit them with thrown metal.','Inside: bolts, and sometimes a water bottle to cool you down!']);
   for(const o of M.scene.children.slice(n0))if(M.regions.tutorial.objects.indexOf(o)<0){M.regions.tutorial.objects.push(o);if(M.currentRegion!=='tutorial'){o.userData._rv=o.visible;o.visible=false;}}
   placeAll.count=n;}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',placeAll);else setTimeout(placeAll,0);
