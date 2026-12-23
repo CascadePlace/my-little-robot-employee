@@ -38,10 +38,10 @@ Touch controls switch on automatically (add `?touch` to the URL to force them on
 The game is split into levels (regions):
 
 1. **Tutorial — the Boltworks Factory.** A short, guided Robot Basics course on Boltley's first day (see below). It ends with the giant Mechabot fight and a rift that leads to Level 1.
-2. **Level 1 — Afterlight.** A twilight hub world with side missions. You come back here after the main story levels.
+2. **Level 1 — Afterlight.** A twilight hub world with 2 main missions (they open the gate to Level 2) and 6 side missions. You come back here after the main story levels.
 3. **Level 2 — the Clockwork Rift.** Reached through Afterlight's gate once its main missions are done.
 
-Progress is saved in the browser. The title screen shows **CONTINUE** when there is a save (NEW GAME clears it), and **Skip tutorial** goes straight to Afterlight.
+Progress (finished missions, bolts and chips, where you are) is saved in the browser once you leave the tutorial. The title screen shows **CONTINUE** when there is a save (NEW GAME clears it), and **Skip tutorial** goes straight to Afterlight.
 
 ## Tutorial: the Boltworks Factory
 
@@ -63,5 +63,38 @@ Rivet Rick runs you through the basics. The top-right panel shows the current st
 Janitor Sal (ground floor) and Engineer Priya (Floor 2) have optional tips, and the factory still hides golden microchips in its ducts and stash room.
 
 Along the way, collect nuts and bolts, golden microchips (worth 20 bolts) and water bottles (restore power).
+
+## Level 1: Afterlight (the hub)
+
+A twilight spirit realm of floating islands joined by glowing bridges, with Boltley shining in the starlight. **Lumen**, the lantern keeper by the Lightwell in the central plaza, explains everything; every bridge has a signpost and the top-right panel lists every mission. You return here after each main story level.
+
+Both **main missions** light one lock on the **Spirit Gate** (north side of the plaza). The six **side missions** are optional and pay out bolts and golden chips.
+
+| Mission | Type | Where | What you do |
+| --- | --- | --- | --- |
+| Purge the Corrupt Data Bots | Main | Corrupted Sector — front-left of the plaza, beside the gate | Survive 3 waves of Corrupt Data Bots (the last with 2 Corrupt Brutes that need thrown data blocks), then grab the **gate key** from the opened cage |
+| Repair the Spirit Clock Tower | Main | Spirit Clock Tower — right bridge, then left at the crossing | Talk to Tock, lift 3 cogs into the gear train, ride the gear wheel lift, hang the pendulum weight and punch the escapement, then set the hand dial to the Star Chart's hour and punch STRIKE |
+| Starlight Lanes | Side | West of the plaza | Bowl glowing orbs with telekinesis: 15 pins in 3 frames, or one strike (Bowling Barb) |
+| Lost & Found Post | Side | South-west of the plaza | Sort 10 spirit-lanterns into the matching mailboxes in 70 seconds (Postmaster Fizz) |
+| Gear Rush | Side | South-east island | Parkour time trial through 11 gear rings: stepping stones, a crawl tunnel, jump pads, spinning gears, a shuttle slab |
+| Moonhoop Court | Side | East island | Telekinesis basketball: sink 5 points; the gliding Comet Hoop is worth 2 (Coach Cogsworth) |
+| Power Surge | Side | Starlight Relay, far east | Free 4 star fuses (crawl + punch, platform jumps, a memory chime puzzle, a throw at the moon-lantern) and carry them to the relay (Sparky Sue) |
+| Wisp Wrangler | Side | Wisp Hollow, far west | Lift the brass lantern and stand still to catch 8 shy wisps: 3 roam, 3 hide in glowbushes (punch them), 2 perch on high branches (stack crates) (Old Lamplighter Lux) |
+
+When both locks are lit, walk back to the gate to watch it open, then step through: the screen fades and you arrive on the far side of the gate in the Clockwork Rift.
+
+## Level 2: the Clockwork Rift
+
+Hop along the floating path to a giant clock-dial ring. **Corrupted Clockbolt** — a huge ornate clock with a bolt-headed robot torso on top — rises in the middle while you run around the ring. It bends time: slow-time sectors, rewind orbs that send you 3 seconds back, low and high hand sweeps (jump or crouch), a Time Freeze you hide from behind the pillars, and a chime shockwave on every hour. It shrugs off everything until you jam its glowing **Tick-Cogs** on the ring wall (punch them or hit them with metal); then it is **stunned** for a few seconds — throw metal at it, charging for bigger hits. Three phases; beat it for the Level 2 victory card, then walk back through the gate to Afterlight.
+
+## Files
+
+| Path | What it is |
+| --- | --- |
+| `index.html` | The engine (rendering, player, telekinesis, enemies, HUD, touch controls, regions, save) and the factory tutorial |
+| `levels/afterlight.js` | Afterlight hub: sky, islands, bridges, Spirit Gate, Lumen, hub objective |
+| `levels/clockrealm.js` | The Clockwork Rift and the Corrupted Clockbolt boss fight |
+| `missions/databots.js`, `missions/clocktower.js` | The two main missions |
+| `challenges/*.js` | The six side missions (bowling, sorting, timetrial, hoops, fuses, wisps) |
 
 Built with [Three.js](https://threejs.org/) in `index.html` plus the level, mission and challenge modules (`levels/`, `missions/`, `challenges/`), which plug into the game through `window.MLRE` — no build step.
