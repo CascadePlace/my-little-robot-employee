@@ -342,6 +342,7 @@ body.touch #cbBar{width:36vw;bottom:calc(16px + env(safe-area-inset-bottom))}
 #cbTint{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;transition:opacity .2s,background .2s}
 #cbName{position:fixed;left:0;right:0;top:30%;text-align:center;pointer-events:none;z-index:6;opacity:0;transition:opacity .6s;font-weight:900;letter-spacing:6px;font-size:clamp(26px,5.4vw,54px);color:#ffd27a;text-shadow:0 0 18px #a040ff,0 4px 0 #6a3a08}
 #cbName small{display:block;font-size:clamp(12px,1.8vw,18px);letter-spacing:4px;color:#e6ccff;text-shadow:0 2px 4px #000;margin-top:6px}
+body.cbRsOn #toasts{visibility:hidden}
 #cbRs{position:fixed;left:0;right:0;top:24%;text-align:center;pointer-events:none;z-index:7;opacity:0;transition:opacity .35s;font-weight:900;color:#ffd27a;text-shadow:0 0 18px #a040ff,0 4px 0 #6a3a08}
 #cbRs .h{font-size:clamp(26px,5.6vw,58px);letter-spacing:5px}#cbRs .m{font-size:clamp(13px,2vw,20px);letter-spacing:2px;color:#f2e2ff;text-shadow:0 2px 4px #000;margin-top:6px}
 #cbRs .c{font-size:clamp(46px,10vw,110px);color:#fff4c0;margin-top:8px;text-shadow:0 0 26px #ffb040,0 5px 0 #6a3a08}#cbRs .c.go{color:#8dffb0;text-shadow:0 0 26px #30ff90,0 5px 0 #0a5a2a}
@@ -354,6 +355,8 @@ barEl.style.display='none';const barF=barEl.querySelector('.f'),barT=barEl.query
 const tintEl=el('div','cbTint');
 const nameEl=el('div','cbName','','CORRUPTED CLOCKBOLT<small>KEEPER OF BROKEN TIME</small>');
 const rsEl=el('div','cbRs','','<div class="h">ROUND RESTART</div><div class="m"></div><div class="c"></div>');const rsM=rsEl.querySelector('.m'),rsC=rsEl.querySelector('.c');
+// the restart card owns the middle of the screen: hide the toasts (reboot / restart chatter) under it while it counts down
+const rsShow=on=>{rsEl.style.opacity=on;document.body.classList.toggle('cbRsOn',!!on);};
 const winEl=el('div','cbWin','overlay hidden','<div class="card"><div class="logo">LEVEL 2<span>COMPLETE!</span></div><p class="tag" id="cbWinTxt"></p><div class="btns"><button class="big" id="cbHome">RETURN TO AFTERLIGHT ▸</button><button class="big alt" id="cbStay">STAY &amp; EXPLORE</button></div><button class="link" id="cbReplay">▶ Watch Clockbolt&rsquo;s thank-you again</button></div>');
 function resumeGame(){const r=document.getElementById('resume');if(r&&r.onclick)r.onclick();}
 document.getElementById('cbHome').onclick=()=>{winEl.classList.add('hidden');resumeGame();goHome();};
@@ -384,15 +387,15 @@ function wipeRound(){cancelAll();F.hp=F.max;F.ph=1;F.t=0;F.cd=0;F.chime=0;F.hour
   for(const c of cogs)setCog(c,false,false);player.speedMul=1;setTint('');respawnPool();}
 function respawnPool(){propRw.length=0;pool.forEach((p,i)=>{if(p===tk.obj&&tk.state!=='idle')return;p.cb.rw=null;placeProp(p,SPOTS[i%SPOTS.length]);});}
 function resetFight(){wipeRound();F.st='dormant';F.deaths=0;F.time=0;F.rise=0;F.slump=1;F.doorK=0;F.rsT=-1;
-  setBarrier(false);barEl.style.display='none';nameEl.style.opacity=0;rsEl.style.opacity=0;}
+  setBarrier(false);barEl.style.display='none';nameEl.style.opacity=0;rsShow(0);}
 // Boltley went down mid-fight: the whole round restarts (called on the frame he dies)
-function roundLost(){F.deaths++;wipeRound();F.st='restart';F.rsT=-1;F.rsN=-1;F.rise=1;nameEl.style.opacity=0;rsEl.style.opacity=0;updBar(true);}
+function roundLost(){F.deaths++;wipeRound();F.st='restart';F.rsT=-1;F.rsN=-1;F.rise=1;nameEl.style.opacity=0;rsShow(0);updBar(true);}
 // ...and on the frame he reboots: back at the ring entrance, facing the boss, then a short countdown
 function roundRestart(){player.pos.copy(LAND);player.vel.set(0,0,0);player.facing=PI;player.hp=player.maxHp;player.inv=Math.max(player.inv,1);if(window.__game)window.__game.camYaw=0;
-  F.rsT=0;F.rsN=-1;rsM.textContent=`Clockbolt has reset! Try again — try #${F.deaths+1}`;rsEl.style.opacity=1;tone(520,.3,'sine',.07,780);toast('ROUND RESTART — Clockbolt is back to full power. You can do it!','gold');}
+  F.rsT=0;F.rsN=-1;rsM.textContent=`Clockbolt has reset! Try again — try #${F.deaths+1}`;rsShow(1);tone(520,.3,'sine',.07,780);}
 function updRestart(dt){if(F.rsT<0)return;F.rsT+=dt;const n=3-Math.floor(F.rsT/.9);
   if(n!==F.rsN){F.rsN=n;rsC.textContent=n>0?n:'GO!';rsC.classList.toggle('go',n<=0);rsC.classList.remove('pop');void rsC.offsetWidth;rsC.classList.add('pop');n>0?tone(660,.12,'square',.06):[523,659,784].forEach((f,i)=>tone(f,.35,'triangle',.07,null,i*.07));}
-  if(F.rsT>=3.4){F.rsT=-1;rsEl.style.opacity=0;F.st='fight';F.t=0;F.cd=2.4;F.grace=1.6;F.chime=0;lightCogs();updBar(true);toast('Jam the glowing Tick-Cogs to stun it!','gold');}}
+  if(F.rsT>=3.4){F.rsT=-1;rsShow(0);F.st='fight';F.t=0;F.cd=2.4;F.grace=1.6;F.chime=0;lightCogs();updBar(true);toast('Jam the glowing Tick-Cogs to stun it!','gold');}}
 function startFight(){F.st='intro';F.t=0;F.time=0;F.roundT=0;setBarrier(true);player.checkpoint.copy(LAND);barEl.style.display='';updBar(true);nameEl.style.opacity=1;
   M.shake=Math.max(M.shake,.6);sfx.slam(1);tone(55,2.2,'sawtooth',.14,40);tone(110,1.6,'square',.05,220,.4);[392,311,262].forEach((f,i)=>tone(f,.7,'sine',.09,null,.6+i*.35));
   toast('CORRUPTED CLOCKBOLT has awoken!','gold');}
@@ -715,7 +718,7 @@ Object.assign(REG,{
     if(defeated())applyCalm();else{resetFight();B.g.visible=true;if(M.colliders.indexOf(bossCol)<0)M.colliders.push(bossCol);calmBlend(0);}
     for(const p of pool){const s=SPOTS[pool.indexOf(p)%SPOTS.length];if(p.pos.y<-1||rad(p.pos.x,p.pos.z)<R_PIT||Math.abs(p.pos.x-CX)>60)placeProp(p,s);}
     if(!defeated())setTimeout(()=>{if(M.currentRegion==='clockrealm'&&F.st==='dormant')toast('Time is broken here… follow the path to the great clock.','');},1800);},
-  onExit(to){if(M.clockboltCine&&M.clockboltCine.active)M.clockboltCine.stop();if(F.st==='cine'||(F.st==='dying'&&F.shattered))F.st='dead';if(fightOn())resetFight();rsEl.style.opacity=0;player.speedMul=1;setTint('');barEl.style.display='none';nameEl.style.opacity=0;winEl.classList.add('hidden');unfreeze();F.rw=null;},
+  onExit(to){if(M.clockboltCine&&M.clockboltCine.active)M.clockboltCine.stop();if(F.st==='cine'||(F.st==='dying'&&F.shattered))F.st='dead';if(fightOn())resetFight();rsShow(0);player.speedMul=1;setTint('');barEl.style.display='none';nameEl.style.opacity=0;winEl.classList.add('hidden');unfreeze();F.rw=null;},
   onTick(dt){animDecor(dt);updatePool(dt);updateGate();updatePit();
     if(F.shattered&&F.calmK<1){F.calmK=Math.min(1,F.calmK+dt/3.8);calmBlend(F.calmK);}
     if(F.st==='dying')updateDying(dt);else updateFight(dt);
