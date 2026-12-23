@@ -152,7 +152,7 @@ M.woodCrateDbg={regs,hitCrate,smash,respawn,canRespawn,planks,plank,LOOKS};
 // ---------- placement (after every module has built its world, so crates snap onto real floors) ----------
 // [x,y,z,opts]; each one is checked at load: it needs a floor within 0.6 m and free space, or it is skipped.
 const PLACE={
-  tutorial:[[7.5,0,17.5],[-29,0,15],[28,0,8],[24,0,-24],[-29,0,-28],[-28.6,0,-27.6,{size:'small'}],[-26,0,28,{size:'small',loot:'water'}]],
+  tutorial:[[7.5,0,17.5],[-29,0,15],[28,0,8],[24,0,-24],[-29,0,-28],[-27.9,0,-28.1,{size:'small'}],[-26,0,28,{size:'small',loot:'water'}]],
   afterlight:[[608.8,0,-8.8],[608.8,1,-8.8,{size:'small'}],                       // plaza, by the gate (stack)
     [545,0,-24.1],[563.9,0,-40.5],                                              // Corrupted Sector
     [643.1,0,-53.9],[666.9,0,-30.1],[662.5,7,-50.5,{size:'small',loot:'water'}],// Clock Tower (+ gallery ledge)
