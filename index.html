@@ -2100,6 +2100,9 @@ function crAim(j,pq,a,b,len,h,tw){const dy=clamp(h-a.y,-len*.97,len*.97),hx=b.x-
   b.set(a.x+hx*f,a.y+dy,a.z+hz*f);crC.copy(a).sub(b).divideScalar(len); // joint's +y (bones hang along -y)
   if(tw){crZ.copy(tw).addScaledVector(crC,-tw.dot(crC)).normalize();crX.crossVectors(crC,crZ);crM5.makeBasis(crX,crC,crZ);crQ[j].setFromRotationMatrix(crM5).premultiply(crQi.copy(pq).invert());}
   else{crC.negate().applyQuaternion(crQi.copy(pq).invert());crQ[j].setFromUnitVectors(crDown,crC);}}
+// floor height (above Boltley's feet, 0...45 cm, else 0) under a point given in Boltley's yawed frame; only while crawling
+function crG(x,z){const p=player;if(!p.crouch)return 0;const ry=bolt.g.rotation.y,c=Math.cos(ry),s=Math.sin(ry);
+  const g=groundBelow(p.pos.x+x*c+z*s,p.pos.y+.5,p.pos.z-x*s+z*c)-p.pos.y;return g>.45||g<0?0:g;}
 function animateBoltley(dt){
   const p=player,b=bolt;
   b.g.position.copy(p.pos);b.g.rotation.y=angLerp(b.g.rotation.y,p.facing,1-Math.exp(-14*dt));
@@ -2114,7 +2117,7 @@ function animateBoltley(dt){
   const k=1-Math.exp(-20*dt);
   b.armL.rotation.x=lerp(b.armL.rotation.x,aL,k);b.armR.rotation.x=lerp(b.armR.rotation.x,aR,k);b.legL.rotation.x=lerp(b.legL.rotation.x,lL,k);b.legR.rotation.x=lerp(b.legR.rotation.x,lR,k);
   b.armL.rotation.z=p.onLadder?0:.15;b.armR.rotation.z=p.onLadder?0:-.15;
-  const bob=p.grounded?Math.abs(Math.sin(p.walk))*.05*Math.min(1,sp/3):0;
+  const bob=b.stY=(b.stY||0)*.75+(p.grounded?Math.abs(Math.sin(p.walk))*.05*Math.min(1,sp/3):0); // walk bounce (same easing as before)
   // ===== CRAWL POSE (army crawl) =====
   const cw=b.crw=Math.min(1,Math.max(0,(b.crw||0)+(p.crouch?1:-1)*dt*4.5)),w=cw*cw*(3-2*cw); // ~0.22 s blend in and out
   if(w<=0){b.body.position.set(0,bob,0);b.body.rotation.set(0,0,0);b.head.position.set(0,1.12,0);b.head.quaternion.identity();}
@@ -2123,10 +2126,9 @@ function animateBoltley(dt){
     if(p.crouch)b.crPh=(b.crPh||0)+sp*dt*4.6;const ph=b.crPh||0;
     b.crM=lerp(b.crM||0,Math.min(1,sp/1.2),1-Math.exp(-8*dt));const m=b.crM,rest=1-m;
     // ground under head and feet (steps/ledges): tilt up / lift so nothing sinks into a step
-    if(p.crouch){const fx=Math.sin(b.g.rotation.y),fz=Math.cos(b.g.rotation.y),y=p.pos.y;
-      const gf=clamp(groundBelow(p.pos.x+fx*.45,y+.3,p.pos.z+fz*.45)-y,0,.35),gb=clamp(groundBelow(p.pos.x-fx*.8,y+.3,p.pos.z-fz*.8)-y,0,.35);
-      b.crGf=lerp(b.crGf||0,gf,1-Math.exp(-12*dt));b.crGb=lerp(b.crGb||0,gb,1-Math.exp(-12*dt));}
-    const gF=b.crGf||0,gB=b.crGb||0,tilt=Math.atan2(gF-gB,1.25);
+    if(p.crouch){const gf=Math.max(crG(0,.3),crG(0,.6)),gb=Math.max(crG(0,-.75),crG(0,-.2));
+      const y=p.pos.y,kk=1-Math.exp(-24*dt);b.crGf=lerp(b.crGf??y,y+gf,kk);b.crGb=lerp(b.crGb??y,y+gb,kk);}else b.crGf=b.crGb=p.pos.y; // smoothed in world height, so a step up/down doesn't lag
+    const gF=clamp(b.crGf-p.pos.y,0,.45),gB=clamp(b.crGb-p.pos.y,0,.45),tilt=Math.atan2(gF-gB,1.25);
     const roll=.09*Math.sin(ph)*m,sway=.07*Math.cos(ph)*m;
     crBody.position.set(0,CR_Y+gB,CR_Z+.035*Math.sin(ph*2)*m);
     crBody.rotation.set(CR_TH-tilt,roll,sway);crBody.updateMatrix();
@@ -2135,22 +2137,22 @@ function animateBoltley(dt){
     for(const s of [1,-1]){const L=s>0,u=ph+(L?0:Math.PI);let r=.55*rest+(.5+.5*Math.sin(u))*m,lift=Math.max(0,Math.cos(u))*.06*m;
       let hyaw=-s*(.05+.45*r),hh=.03+lift*.7;
       const e=busy?1:(p.punchArm?(L?0:pe):(L?pe:0));
-      if(e>0){r=lerp(r,1.12,e);lift=lerp(lift,.05,e);hyaw=lerp(hyaw,-s*.05,e);hh=lerp(hh,busy?.17:.09,e);}
+      if(e>0){r=lerp(r,1.2,e);lift=lerp(lift,busy?.05:.09,e);hyaw=lerp(hyaw,-s*.04,e);hh=lerp(hh,busy?.17:.16,e);} // punch: a forward jab low over the floor; lift/throw: both hands reach forward
       const g=1.75-1.35*r,arm=L?'armL':'armR',fore=L?'foreL':'foreR';
       crA.copy(b[arm].position).applyMatrix4(M4);crB.set(crA.x+s*Math.sin(g),0,crA.z+Math.cos(g));
-      crAim(arm,bq,crA,crB,.23,gF+.029+lift);
+      crAim(arm,bq,crA,crB,.23,crG(crB.x,crB.z)+.029+lift);
       crHead.copy(bq).multiply(crQ[arm]); // world-ish rotation of the forearm's parent
       crA.copy(crB);crB.set(crA.x+Math.sin(hyaw),0,crA.z+Math.cos(hyaw));
-      crAim(fore,crHead,crA,crB,.235,gF+hh,crT.set(0,-1,0));}
+      crAim(fore,crHead,crA,crB,.235,crG(crB.x,crB.z)+hh,crT.set(0,-1,0));}
     // legs: knees splay out to the side and draw up in turn, the boots push off the floor (opposite to the arms)
     for(const s of [1,-1]){const L=s>0,u=ph+(L?Math.PI:0),d=.25*rest+(.5+.5*Math.sin(u))*m,lift=Math.max(0,Math.cos(u))*.025*m;
       const al=.3+.85*d,be=.12-.8*d,leg=L?'legL':'legR',shin=L?'shinL':'shinR';
       crA.copy(b[leg].position).applyMatrix4(M4);crB.set(crA.x+s*Math.sin(al),0,crA.z-Math.cos(al));
-      crAim(leg,bq,crA,crB,.27,gB+.041+lift);
+      crAim(leg,bq,crA,crB,.27,crG(crB.x,crB.z)+.041+lift);
       crHead.copy(bq).multiply(crQ[leg]);crA.copy(crB);crB.set(crA.x+s*Math.sin(be),0,crA.z-Math.cos(be));
-      crAim(shin,crHead,crA,crB,.215,gB+.068+lift*.5,crT.set(s,.25,-.3));}
+      crAim(shin,crHead,crA,crB,.215,crG(crB.x,crB.z)+.068+lift*.5,crT.set(s,.25,-.3));}
     // head: held up, looking forward (kept level so no corner digs into the floor), looks around when idle
-    const look=Math.sin(time*.55)*.45*rest*(p.crouch?1:0),lift=.2+.03*Math.sin(ph*2)*m-tilt;
+    const look=Math.sin(time*.55)*.45*rest*(p.crouch?1:0),lift=.28+.03*Math.sin(ph*2)*m-tilt;
     crE.set(-lift,look-sway*.8,0,'YXZ');crHead.setFromEuler(crE).premultiply(crQi.copy(bq).invert());
     crA.set(0,1.12,0).applyMatrix4(M4);crA.y=gF+.18*Math.sin(Math.abs(lift))+.012+(.004+.004*Math.sin(time*2.4))*rest; // neck; head base just clears the floor, tiny breathing bob
     crM4.copy(M4).invert();crA.applyMatrix4(crM4);
