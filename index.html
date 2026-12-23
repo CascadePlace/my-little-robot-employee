@@ -2101,8 +2101,11 @@ function crAim(j,pq,a,b,len,h,tw){const dy=clamp(h-a.y,-len*.97,len*.97),hx=b.x-
   if(tw){crZ.copy(tw).addScaledVector(crC,-tw.dot(crC)).normalize();crX.crossVectors(crC,crZ);crM5.makeBasis(crX,crC,crZ);crQ[j].setFromRotationMatrix(crM5).premultiply(crQi.copy(pq).invert());}
   else{crC.negate().applyQuaternion(crQi.copy(pq).invert());crQ[j].setFromUnitVectors(crDown,crC);}}
 // floor height (above Boltley's feet, 0...45 cm, else 0) under a point given in Boltley's yawed frame; only while crawling
-function crG(x,z){const p=player;if(!p.crouch)return 0;const ry=bolt.g.rotation.y,c=Math.cos(ry),s=Math.sin(ry);
-  const g=groundBelow(p.pos.x+x*c+z*s,p.pos.y+.5,p.pos.z-x*s+z*c)-p.pos.y;return g>.45||g<0?0:g;}
+// (looks only at a short list of colliders near Boltley, refreshed as he moves, so it stays cheap)
+const crCol=[],crColAt=new V3(1e9,0,0);
+function crG(x,z){const p=player;if(!p.crouch)return 0;const ry=bolt.g.rotation.y,c=Math.cos(ry),s=Math.sin(ry),wx=p.pos.x+x*c+z*s,wz=p.pos.z-x*s+z*c,y=p.pos.y;
+  if(crColAt.distanceToSquared(p.pos)>.09){crColAt.copy(p.pos);crCol.length=0;for(const k of colliders)if(k.max.x>p.pos.x-1.6&&k.min.x<p.pos.x+1.6&&k.max.z>p.pos.z-1.6&&k.min.z<p.pos.z+1.6&&k.max.y>y-.3&&k.max.y<y+.8)crCol.push(k);}
+  let g=0;for(const k of crCol)if(wx>k.min.x&&wx<k.max.x&&wz>k.min.z&&wz<k.max.z&&k.max.y<=y+.65&&k.max.y-y>g)g=k.max.y-y;return g>.45?0:g;}
 function animateBoltley(dt){
   const p=player,b=bolt;
   b.g.position.copy(p.pos);b.g.rotation.y=angLerp(b.g.rotation.y,p.facing,1-Math.exp(-14*dt));
