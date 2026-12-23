@@ -1278,10 +1278,11 @@ const punchHooks=[],thrownHooks=[]; // add-on hit tests: punchHooks f(ox,oy,oz,f
 // uppercut knocks back further. punchT/punchHit keep their old meaning (modules watch them): punchT = swing time left,
 // punchHit counts down to the moment of contact.
 const PUNCH=[{dur:.3,hit:.1,cd:.36,pw:.8,arm:0},{dur:.3,hit:.1,cd:.36,pw:1,arm:1},{dur:.42,hit:.14,cd:.5,pw:1.45,arm:0}];
-const ATK={n:0,last:-9,res:0,air:false,cr:false,hitAt:0,grab:0,thr:0,thrPw:0,pw:0,gw:0,tw:0,hp:0,flare:0,ready:false,
+const ATK={buf:0,n:0,last:-9,res:0,air:false,cr:false,hitAt:0,grab:0,thr:0,thrPw:0,pw:0,gw:0,tw:0,hp:0,flare:0,ready:false,
   hL:new V3(),hR:new V3(),hM:new V3(),fist:new V3(),hv:false};
 function punch(){
-  if(player.punchCd>0||player.dead||player.onLadder)return;
+  if(player.punchCd>0&&player.punchCd<.15&&!player.dead){ATK.buf=time;return;} // pressed a moment early: buffer it (combos feel responsive)
+  if(player.punchCd>0||player.dead||player.onLadder)return;ATK.buf=0;
   const n=(time-ATK.last<.75&&ATK.n<2)?ATK.n+1:0,P=PUNCH[n];
   player.punchCd=P.cd;player.punchT=P.dur;player.punchArm=P.arm;player.punchHit=P.hit;
   ATK.n=n;ATK.last=time;ATK.res=0;ATK.air=!player.grounded;ATK.cr=player.crouch;
@@ -1440,6 +1441,7 @@ function updatePlayer(dt){
   const p=player;if(p.dead)return;
   p.inv-=dt;p.knockT-=dt;p.punchCd-=dt;p.ladderCd-=dt;if(p.punchT>0)p.punchT-=dt;
   if(p.punchHit>0){p.punchHit-=dt;if(p.punchHit<=0)doPunchHit();}
+  if(ATK.buf&&p.punchCd<=0){if(time-ATK.buf<.2&&!dialog)punch();ATK.buf=0;}
   let ix=0,iz=0;if(!dialog){if(keys.KeyW)iz+=1;if(keys.KeyS)iz-=1;if(keys.KeyD)ix+=1;if(keys.KeyA)ix-=1;ix+=touch.joy.x;iz-=touch.joy.y;}
   const sy=Math.sin(camYaw),cy=Math.cos(camYaw);
   // keys give full speed; the analog stick can walk slowly (only clamp above 1)
@@ -2215,14 +2217,14 @@ function animateAttack(dt){
     if(cr){if(punching){aAdd(A.x,(-.55*e)*w);aTo(A.f,-.1,pos*.8*w);}}
     else{
       // punching arm: guard ↔ pulled back (e<0) ↔ extended (e>0)
-      const G=[-.55,-sg*.12,-1.85],B=up?[.15,-sg*.05,-1.3]:[-.2,-sg*.02,-2.25],X=air?[-1.25,-sg*.25,-.1]:up?[-2.35,-sg*.3,-1.0]:[-1.6,-sg*(ATK.n?.38:.22),-.08],T2=e<0?B:X;
+      const G=[-.55,-sg*.12,-1.85],B=up?[.15,-sg*.05,-1.3]:[-.2,-sg*.02,-2.25],X=air?[-1.25,-sg*.25,-.1]:up?[-2.0,-sg*.3,-1.35]:[-1.6,-sg*(ATK.n?.38:.22),-.08],T2=e<0?B:X;
       armTo(A,lerp(G[0],T2[0],E),lerp(G[1],T2[1],E),lerp(G[2],T2[2],E),w);
       // the other arm guards the chin (flails for balance in the air)
       if(air)armTo(O,-.9,sg*.25,-1.2,w);else armTo(O,-.6-.1*pos,sg*.18,-1.95,w);
       if(!punching&&guard)e=0;
       const hip=-sg*.15*e,tw=-sg*(ATK.n===0?.3:ATK.n===1?.55:.4)*e;
       aAdd(J.gy,hip*w);aAdd(J.by,tw*w);aAdd(J.bz,sg*.05*e*w);
-      if(up){aAdd(J.bx,(.1*neg-.14*pos)*w);aAdd(J.py,(-.08*neg+.015*pos)*w);}else aAdd(J.bx,(.13*pos-.04*neg+(air?.2:0))*w);
+      if(up){aAdd(J.bx,(.1*neg-.07*pos)*w);aAdd(J.py,(-.08*neg+.015*pos)*w);}else aAdd(J.bx,(.13*pos-.04*neg+(air?.2:0))*w);
       aAdd(J.hy,-(hip+tw)*.75*w);aAdd(J.hx,(.1*Math.min(1,E*1.5)*(punching?1:.4))*w);
       if(ATK.res===1){const k=1-(time-ATK.hitAt)/.14;if(k>0)aAdd(J.hx,-.09*k*w);}
       const lg=(ATK.n===1?.13:up?.06:.1)*pos*w*(air?.3:1);aAdd(J.gx,fsx*lg);aAdd(J.gz,fcz*lg);
