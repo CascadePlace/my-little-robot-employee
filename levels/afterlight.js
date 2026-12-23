@@ -419,7 +419,7 @@ function updateShine(dt,t){const p=M.player,s=shine;s.halo.material.opacity=.26+
   s.trail.geometry.attributes.position.needsUpdate=true;s.trail.geometry.attributes.color.needsUpdate=true;}
 
 // a few nut & bolt trails along the long bridges (hidden with the region)
-for(const [x1,z1,x2,z2,n] of [[580,-5,532,-5,12],[620,-5,650,-5,7],[655,-10,655,-24,4],[574,-27,585,-12,5]]){const k=M.pickups.length;M.coinLine(x1,0,z1,x2,z2,n);for(let i=k;i<M.pickups.length;i++)R.objects.push(M.pickups[i].m);}
+for(const [x1,z1,x2,z2,n] of [[580,-5,532,-5,12],[620,-5,650,-5,7],[655,-10,655,-24,4],[575.3,-28.8,585.4,-14.8,5]]){const k=M.pickups.length;M.coinLine(x1,0,z1,x2,z2,n);for(let i=k;i<M.pickups.length;i++)R.objects.push(M.pickups[i].m);}
 // ---------- build merged meshes ----------
 build('stone',{worldUV:4});build('rock',{facet:.18});build('glow');build('crys',{facet:.3,receive:false});build('gold',{cast:true});build('dark');
 const glowBig=glowPoints(GLOWS.big,1.5,.85),glowSmall=glowPoints(GLOWS.small,.9,.8);

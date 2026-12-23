@@ -391,7 +391,7 @@ function moveEntity(e,dt){
   const list=gather(e,maxd+STEP+.3);
   depen(e,list);
   e.wasGrounded=e.grounded;e.hitX=e.hitZ=false;e.landV=0;
-  const n=Math.min(10,Math.max(1,Math.ceil(maxd/.25)));const sdt=dt/n;
+  const n=Math.min(16,Math.max(1,Math.ceil(maxd/Math.min(.25,Math.max(.12,Math.min(e.h,2*e.r)*.8)))));const sdt=dt/n;
   for(let s=0;s<n;s++){
     const dy=v.y*sdt;
     if(dy!==0){p.y+=dy;for(const c of list){if(!ov(e,p.x,p.y,p.z,c))continue;if(dy<0){p.y=c.max.y;if(v.y<e.landV)e.landV=v.y;v.y=(e.bounce&&v.y<-4)?-v.y*e.bounce:0;}else{p.y=c.min.y-e.h;if(v.y>0)v.y=0;}}}
@@ -628,7 +628,7 @@ for(const [cx,off] of [[-10,0],[-3,1.4],[3.5,2.8]]){
   box(cx-.3,4.6,-7.1,cx+.3,5.1,-2.9,M.dark,{collide:false});
   const {col,mesh:hm}=box(cx-.85,2.4,-5.9,cx+.85,3.3,-4.1,M.hazard,{tile:1});
   const rod=mesh(new THREE.CylinderGeometry(.18,.18,1,12),M.steel);scene.add(rod);
-  crushers.push({cx,col,mesh:hm,rod,off,top:3.4,bottom:.8,y:3.4,prev:3.4,slammed:false});
+  col.moving=true;crushers.push({cx,col,mesh:hm,rod,off,top:3.4,bottom:.8,y:3.4,prev:3.4,slammed:false});
 }
 // --- Freight elevator ---
 const elev={grp:new THREE.Group(),top:0};
@@ -790,7 +790,7 @@ coinLine(-15,12,-19,20,12,-19,12);coinLine(-27,12,-14,-27,12,6,6);coinLine(24,12
 // golden microchips
 addPickup('chip',0,0,7);addPickup('chip',-24.5,1.2,0);addPickup('chip',-26,0,28.5);addPickup('chip',-30.5,1.2,20);addPickup('chip',29,6,-29);addPickup('chip',30.5,12,-31);addPickup('chip',6,6.8,-21);
 // water bottles
-for(const [x,y,z] of [[-14,0,22],[20,0,-6],[-31,0,30.5],[-24,6,-16],[21,6,-14.5],[31,12,-15],[-30.5,12,-30.5],[23,0,4],[-27.5,0,-7],[-30.5,12,3],[31,6,-25]])addPickup('water',x,y,z);
+for(const [x,y,z] of [[-14,0,22],[20,0,-6],[-31,0,30.5],[-24,6,-16],[21,6,-14.5],[31,12,-15],[-30.5,12,-30.5],[23,0,4],[-27.5,0,-7],[-28.6,12,2.7],[31,6,-25]])addPickup('water',x,y,z);
 
 // ================= PROPS (metal objects) =================
 const PG={crate:new THREE.BoxGeometry(.9,.9,.9),barrel:new THREE.CylinderGeometry(.38,.38,.95,18),ring:new THREE.TorusGeometry(.385,.03,6,24).rotateX(Math.PI/2),gear:gearGeo(.55,10,.22).rotateX(Math.PI/2),scrap:new THREE.DodecahedronGeometry(.32,0).scale(1,.85,1),block:new THREE.BoxGeometry(.8,.5,.8)};
@@ -805,7 +805,26 @@ function addProp(type,x,y,z){
   const p={type,obj,mats,r,h,pos:new V3(x,y,z),vel:new V3(),ext:new V3(),home:new V3(x,y,z),grounded:false,wasGrounded:false,groundCol:null,solidProps:true,canStep:false,bounce:.3,held:false,thrown:false,thrownT:0,power:0,sleep:false,sleepT:0,spin:new V3(),dead:false};
   p.box={min:new V3(),max:new V3(),prop:p};updateBox(p);syncProp(p);props.push(p);return p;
 }
-function syncProp(p,j=0){p.obj.position.set(p.pos.x+(j?rand(-j,j):0),p.pos.y+p.h/2+(j?rand(-j,j):0),p.pos.z+(j?rand(-j,j):0));}
+// Mesh bounds in the prop's own frame (sprites/glows ignored), cached per obj. Used to keep a tilted mesh from poking
+// below p.pos (the collider bottom) and to settle a landed prop onto a face that matches its collider.
+const _lbB=new THREE.Box3(),_lbM=new THREE.Matrix4(),_lbI=new THREE.Matrix4(),_sq=new THREE.Quaternion(),_sq2=new THREE.Quaternion(),_sd=new V3();
+function propLB(p){const o=p.obj;if(p._lbO===o)return p._lb;o.updateMatrixWorld(true);_lbI.copy(o.matrixWorld).invert();const b=new THREE.Box3();let big=0,round=false;
+  o.traverse(c=>{if(!c.isMesh||c.isSprite||!c.geometry)return;const g=c.geometry;if(!g.boundingBox)g.computeBoundingBox();_lbB.copy(g.boundingBox).applyMatrix4(_lbM.multiplyMatrices(_lbI,c.matrixWorld));b.union(_lbB);
+    const sz=_lbB.getSize(_sd),v=sz.x*sz.y*sz.z;if(v>big){big=v;round=g.type==='SphereGeometry';}});
+  const lb={round,cx:0,cy:0,cz:0,hx:p.r,hy:p.h/2,hz:p.r,cube:false,d0:p.h/2};
+  if(!b.isEmpty()){b.getCenter(_sd);lb.cx=_sd.x;lb.cy=_sd.y;lb.cz=_sd.z;b.getSize(_sd);lb.hx=_sd.x/2;lb.hy=_sd.y/2;lb.hz=_sd.z/2;lb.d0=lb.hy-lb.cy;lb.cube=Math.abs(lb.hx-lb.hy)<.03&&Math.abs(lb.hz-lb.hy)<.03;}
+  p._lbO=o;p._lb=lb;return lb;}
+// how far the (tilted) mesh would reach below its upright resting depth; 0 when upright (yaw only) or round
+function propLift(p){const q=p.obj.quaternion;if(q.x*q.x+q.z*q.z<1e-7)return 0;const lb=propLB(p);if(lb.round)return 0;
+  const r10=2*(q.x*q.y+q.w*q.z),r11=1-2*(q.x*q.x+q.z*q.z),r12=2*(q.y*q.z-q.w*q.x);
+  const d=Math.abs(r10)*lb.hx+Math.abs(r11)*lb.hy+Math.abs(r12)*lb.hz-(r10*lb.cx+r11*lb.cy+r12*lb.cz);return Math.max(0,d-lb.d0);}
+// turn a landed prop towards resting flat: upright (local Y up), or any face for cube-shaped meshes; yaw is kept
+function settleProp(p,k){const lb=propLB(p);if(lb.round)return;const q=p.obj.quaternion;
+  const r10=2*(q.x*q.y+q.w*q.z),r11=1-2*(q.x*q.x+q.z*q.z),r12=2*(q.y*q.z-q.w*q.x);
+  let ax=1,v=r11;if(lb.cube){if(Math.abs(r10)>Math.abs(v)){ax=0;v=r10;}if(Math.abs(r12)>Math.abs(v)){ax=2;v=r12;}}
+  if(Math.abs(v)>.99999)return;
+  _sd.set(ax===0?1:0,ax===1?1:0,ax===2?1:0).multiplyScalar(v<0?-1:1).applyQuaternion(q);_sq.setFromUnitVectors(_sd,UP);_sq2.multiplyQuaternions(_sq,q);q.slerp(_sq2,k);}
+function syncProp(p,j=0){p.obj.position.set(p.pos.x+(j?rand(-j,j):0),p.pos.y+p.h/2+(p.held?0:propLift(p))+(j?rand(-j,j):0),p.pos.z+(j?rand(-j,j):0));}
 function setGlow(p,color,int){for(const m of p.mats){m.emissive.setHex(color);m.emissiveIntensity=int;}}
 function wakeProps(){for(const p of props){p.sleep=false;p.sleepT=0;}}
 const PROPNAME={crate:'metal crate',barrel:'oil barrel',drum:'steel drum',gear:'gear',scrap:'scrap chunk',block:'steel block'};
@@ -1449,7 +1468,7 @@ function updateTK(dt){
   _hold.copy(piv).addScaledVector(camFwd,2.3).add(_v.set(0,.35,0));
   _v2.copy(_hold).sub(piv);const hl=_v2.length();_v2.divideScalar(hl);const t=raycastWorld(piv,_v2,hl+o.r);
   if(t<hl+o.r)_hold.copy(piv).addScaledVector(_v2,Math.max(.6,t-o.r-.1));
-  const tgt=_v.set(_hold.x,_hold.y-o.h/2,_hold.z);o.pos.lerp(tgt,1-Math.exp(-12*dt));o.vel.set(0,0,0);
+  const tgt=_v.set(_hold.x,_hold.y-o.h/2,_hold.z);tgt.y=Math.max(tgt.y,groundBelow(tgt.x,tgt.y+o.h*.6,tgt.z));o.pos.lerp(tgt,1-Math.exp(-12*dt));o.vel.set(0,0,0);
   let jit=0;
   if(tk.state==='charging'){tk.charge=Math.min(1,tk.charge+dt/1.2);jit=tk.charge*.07;o.obj.rotation.y+=dt*(2+tk.charge*16);o.obj.rotation.x+=dt*tk.charge*6;setGlow(o,tk.charge>=1?0x80ffff:0x22ccff,.7+tk.charge*1.8);if(chargeOsc)chargeOsc.frequency.value=120+tk.charge*380;
     $('charge').classList.remove('hidden');$('chargefg').style.strokeDashoffset=176*(1-tk.charge);$('chargefg').style.stroke=tk.charge>=1?'#ffffff':'#4fe3ff';}
@@ -1466,9 +1485,16 @@ function updateTK(dt){
 }
 
 // ================= UPDATE: PROPS =================
+// a sleeping prop wakes (and falls) when whatever it rests on moves, is lifted/removed, or leaves the collider list
+const colSet=new Set();let colSetN=-1,colSetT=0;
+function stillSupported(p){const g=p.groundCol;if(!g)return true;
+  if(Math.abs(g.max.y-p.pos.y)>.02||p.pos.x+p.r<=g.min.x||p.pos.x-p.r>=g.max.x||p.pos.z+p.r<=g.min.z||p.pos.z-p.r>=g.max.z)return false;
+  if(g.prop)return !g.prop.dead&&!g.prop.held;return colSet.has(g);}
 function updateProps(dt){
+  if(colliders.length!==colSetN||++colSetT>30){colSetT=0;colSetN=colliders.length;colSet.clear();for(const c of colliders)colSet.add(c);}
   for(const p of props){
-    if(p.held||p.dead||p.sleep)continue;
+    if(p.held||p.dead)continue;
+    if(p.sleep){if(stillSupported(p))continue;p.sleep=false;p.sleepT=0;p.grounded=false;}
     const g=(p.thrown&&p.thrownT<.55)?GRAV*.22:GRAV;p.vel.y=Math.max(-40,p.vel.y-g*dt);
     p.ext.set(0,0,0);if(p.grounded&&p.groundCol&&p.groundCol.conveyor)p.ext.copy(p.groundCol.conveyor);
     const preSp=p.vel.length();
@@ -1477,7 +1503,7 @@ function updateProps(dt){
     if((p.hitX||p.hitZ)&&p.hitV>5||p.landV<-6){const v=Math.max(p.hitV||0,-p.landV)/25;sfx.clang(v*distVol(p.pos,25));if(v>.3)sparks(_v.set(p.pos.x,p.pos.y+p.h/2,p.pos.z),6,0xffd080,4);p.hitV=0;}
     // spin while airborne
     if(!p.grounded){p.obj.rotation.x+=p.spin.x*dt;p.obj.rotation.z+=p.spin.z*dt;p.obj.rotation.y+=p.spin.y*dt;}
-    else{p.obj.rotation.x=lerp(p.obj.rotation.x,Math.round(p.obj.rotation.x/(Math.PI/2))*(Math.PI/2),.2);p.obj.rotation.z=lerp(p.obj.rotation.z,Math.round(p.obj.rotation.z/(Math.PI/2))*(Math.PI/2),.2);p.spin.multiplyScalar(.9);}
+    else{settleProp(p,.2);p.spin.multiplyScalar(.9);}
     if(p.thrown){p.thrownT+=dt;
       const sp=p.vel.length();
       for(const e of enemies){if(e.dead||e.dormant||e.away)continue;const dx=e.pos.x-p.pos.x,dz=e.pos.z-p.pos.z,rr=e.r+p.r+.15;if(dx*dx+dz*dz>rr*rr)continue;const dy=(e.pos.y+e.h/2)-(p.pos.y+p.h/2);if(Math.abs(dy)>(e.h+p.h)/2+.1)continue;
@@ -1486,7 +1512,7 @@ function updateProps(dt){
       if(p.thrown)for(const f of thrownHooks)if(f(p)){p.vel.x*=-.25;p.vel.z*=-.25;p.vel.y=3;p.thrown=false;break;}
       if(p.thrownT>2.5||(p.thrownT>.15&&sp<4&&preSp<4))p.thrown=false;
     }
-    if(p.grounded&&p.vel.lengthSq()<.004&&!p.groundCol.conveyor&&!p.groundCol.moving&&!(p.groundCol.prop&&!p.groundCol.prop.sleep)){p.sleepT+=dt;if(p.sleepT>.5){p.sleep=true;p.vel.set(0,0,0);}}else p.sleepT=0;
+    if(p.grounded&&p.vel.lengthSq()<.004&&!p.groundCol.conveyor&&!p.groundCol.moving&&!(p.groundCol.prop&&!p.groundCol.prop.sleep)){p.sleepT+=dt;if(p.sleepT>.5){p.sleep=true;p.vel.set(0,0,0);settleProp(p,1);}}else p.sleepT=0;
     if(p.pos.y<-15){p.pos.copy(p.home).y+=1;p.vel.set(0,0,0);}
     syncProp(p);
   }
