@@ -11,6 +11,8 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#15181d;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#fff;user-select:none}
 canvas{display:block}
 .hidden{display:none!important}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:60;transition:opacity .7s}
+#fade.on{opacity:1}
 #hud{position:fixed;inset:0;pointer-events:none}
 #stats{position:absolute;left:18px;top:16px;display:flex;flex-direction:column;gap:8px;text-shadow:0 2px 3px #000}
 .hprow{display:flex;align-items:center;gap:14px}
@@ -77,6 +79,10 @@ button.big:active{transform:translateY(3px);box-shadow:0 2px 0 #a06a00}
 .controls div{display:flex;gap:8px;align-items:center}
 .controls .k{min-width:62px;text-align:center;font-weight:bold;font-size:13px}
 .sub{color:#9aa6b2;font-size:13px;margin-top:16px}
+button.link{pointer-events:auto;display:block;margin:10px auto 0;font:inherit;font-size:14px;font-weight:bold;letter-spacing:1px;background:none;border:2px solid rgba(255,211,77,.45);color:#ffd34d;border-radius:8px;padding:5px 14px;cursor:pointer}
+button.link:hover{background:rgba(255,211,77,.12)}
+#objective .tc{float:right;margin-left:10px;font-size:.8em;font-weight:bold;color:#9fe8ff;letter-spacing:1px}
+#objective .tg{display:block;font-size:.85em;color:#9fe8ff;margin-top:3px}
 #vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 60%,rgba(0,0,0,.45))}
 /* ---------- responsive / touch ---------- */
 html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none}
@@ -160,6 +166,7 @@ body.dlg .tb,body.dlg #joy{display:none}
 </head>
 <body>
 <div id="vignette"></div>
+<div id="fade"></div>
 <div id="hud" class="hidden">
   <div id="stats">
     <div class="hprow"><span class="lbl">POWER</span><div class="battery"><div id="hpfill"></div></div></div>
@@ -192,8 +199,10 @@ body.dlg .tb,body.dlg #joy{display:none}
 <div id="title" class="overlay">
   <div class="card">
     <div class="logo">MY LITTLE<span>ROBOT EMPLOYEE</span></div>
-    <p class="tag" id="tagline">You are <b>Boltley</b> — a little bolt with arms, legs and a big magnetic mind. It's your first day at the Boltworks Factory and the work-bots have gone haywire. Clock in and clean up!</p>
+    <p class="tag" id="tagline">You are <b>Boltley</b> — a little bolt with arms, legs and a big magnetic mind. It's your first day at the Boltworks Factory: clock in, learn the ropes from Rivet Rick, and find out who turned the work-bots rogue.</p>
+    <button class="big hidden" id="continue">CONTINUE ▸</button>
     <button class="big" id="play">CLOCK IN ▸</button>
+    <button class="link" id="skiptut">Skip tutorial ▸ go straight to Afterlight</button>
     <div class="controls" id="ctrls">
       <div><span class="k">W A S D</span> Move</div>
       <div><span class="k">MOUSE</span> Look around</div>
@@ -463,6 +472,7 @@ function shockwave(pos,radius,color=0xffa040){const m=new THREE.Mesh(new THREE.R
 function updateRings(dt){for(let i=rings.length-1;i>=0;i--){const r=rings[i];r.t+=dt;const k=r.t/.45;r.m.scale.setScalar(.3+k*r.r);r.m.material.opacity=1-k;if(k>=1){scene.remove(r.m);r.m.geometry.dispose();r.m.material.dispose();rings.splice(i,1);}}}
 
 // ================= LEVEL =================
+const _sceneMark=scene.children.length;
 const ladders=[], crushers=[], conveyors=[], gears=[], spinners=[], steams=[], ambientSteam=[], interactables=[], ventMouths=[], cargo=[], arms=[], lights=[];
 
 function gearGeo(r,teeth,depth){const s=new THREE.Shape();const n=teeth*4;for(let i=0;i<n;i++){const a=i/n*Math.PI*2;const rr=(i%4<2)?r:r*.82;const x=Math.cos(a)*rr,y=Math.sin(a)*rr;i?s.lineTo(x,y):s.moveTo(x,y);}s.closePath();
@@ -685,15 +695,15 @@ function makeSign(x,y,z,rot,title,lines,bg='#1f4d3a'){
   box(x-.08,y,z-.08,x+.08,y+1.5,z+.08,null);
   interactables.push({kind:'sign',name:title,pos:new V3(x,y,z),lines});
 }
-makeSign(-2.5,0,19.6,0,'BOLTWORKS FACTORY',['Welcome to the Boltworks Factory — Employee Entrance.','Move with W A S D and look around with the mouse. SPACE jumps, C crouches.','Left-click to punch. Right-click to lift metal with your mind.','The manager\'s office is up on Floor 3. Find the stairs, ladders and lift!']);
+makeSign(-2.5,0,19.6,0,'ROBOT BASICS',['Welcome to the Boltworks Factory — Employee Entrance. New hires: Robot Basics training starts here!','Move with W A S D and look around with the mouse. SPACE jumps, C crouches.','Left-click to punch. Right-click to lift metal with your mind.','Follow the glowing beacon — Rivet Rick will show you the ropes.']);
 makeSign(-10.6,0,23,0,'MAINTENANCE DUCT',['MAINTENANCE DUCT — Authorized small robots only.','Press C to crouch, then crawl inside. Press C again to stand when you get out.']);
-makeSign(7.6,0,11.2,0,'PRESS LINE 2 DUCT',['This duct runs straight through the press machine.','Crouch (C) and crawl through. Rumor says someone dropped something shiny inside.']);
+makeSign(-9,0,9.4,Math.PI/2,'PRESS LINE 2 DUCT',['This duct runs straight through the press machine.','Crouch (C) and crawl through. Rumor says someone dropped something shiny inside.']);
 makeSign(-26.4,0,-10.6,0,'LADDER TO FLOOR 2',['Walk into the ladder and hold W to climb, S to climb down.','Press SPACE to jump off.']);
 makeSign(-23.4,0,11.4,0,'LADDER TO FLOOR 3',['A long climb straight up to the Management deck.','Hold W to climb.']);
-makeSign(24.6,0,1.2,0,'STAIRS TO FLOOR 2',['Assembly Deck — Floor 2.','Scrapbots on the loose up there — and mind the steam valves.']);
+makeSign(24.6,0,1.2,0,'STAIRS TO FLOOR 2',['Assembly Deck — Floor 2.','Mind the steam valves up there.']);
 makeSign(-17.4,0,-2.4,0,'DANGER: CRUSHERS!',['PRESS LINE 3 — KEEP LIMBS CLEAR OF CRUSHERS!','Rogue bots caught under a press get flattened... just saying.'],'#7a1d10');
 makeSign(-10.4,0,16.3,0,'DANGER: STEAM',['Pressurized steam vents blast every few seconds.','Watch for the sputter, then dash past.'],'#7a1d10');
-makeSign(15.6,0,-6.9,0,'FREIGHT LIFT',['Freight lift to Floor 2. Runs automatically — just stand on the platform and wait.']);
+makeSign(15.6,0,-6.9,0,'FREIGHT LIFT',['Freight lift to Floor 2. Runs automatically — just stand on the platform and wait.','Step off at the top. Floor 3 is up the stairs at the west end of Floor 2.']);
 makeSign(-4.6,6,-24.6,Math.PI/2,'STAIRS TO FLOOR 3',['Management Deck — Floor 3.','The manager\'s office is at the west end.']);
 makeSign(13.4,6,-26.2,0,'CONTROL ROOM DUCT',['The control room door is welded shut.','Small robots may use the maintenance duct. Crouch with C.']);
 makeSign(-23.4,12,-4.6,Math.PI/2,'MANAGER\'S OFFICE',['MANAGER GEARHART — Factory Manager.','Knock first. Or don\'t. The door is just a hole.']);
@@ -719,44 +729,29 @@ function makeHuman(x,y,z,rot,o){
   if(o.tie){const t=mesh(new THREE.BoxGeometry(.07,.3,.02),M.red);t.position.set(0,1.28,.18);g.add(t);}
   if(o.mustache){const m=mesh(new THREE.BoxGeometry(.13,.03,.03),dk);m.position.set(0,-.01,.2);head.add(m);}
   g.position.set(x,y,z);g.rotation.y=rot;scene.add(g);
-  box(x-.3,y,z-.3,x+.3,y+1.9,z+.3,null);
-  const npc={g,head,arms:armsG,base:rot,name:o.name,talkT:0};npcs.push(npc);
+  const ncol=box(x-.3,y,z-.3,x+.3,y+1.9,z+.3,null).col;
+  const npc={g,head,arms:armsG,base:rot,name:o.name,talkT:0,col:ncol};npcs.push(npc);
   interactables.push({kind:'npc',name:o.name,pos:new V3(x,y,z),lines:o.lines,onEnd:o.onEnd,npc});
   return npc;
 }
-let metManager=false;
-makeHuman(3,0,19.6,0,{name:'Rivet Rick',skin:0xe0b48a,shirt:0x3b6fb6,pants:0x26446e,hat:0xf2c230,mustache:true,lines:[
-  "Hey there, new hire! You must be Boltley — the little robot employee everyone's talking about.",
-  "Bad timing, kiddo. The work-bots went haywire this morning and they're smashing up the whole factory.",
-  "Those small rusty Scrapbots? Walk up and LEFT-CLICK to punch 'em. Three good whacks and they pop.",
-  "Word is there's something MUCH bigger behind all this. Once every Scrapbot is scrapped and the crew's jobs are done, I bet it shows itself.",
-  "If it's a Mechabot, don't bother punching — that's like slapping a battleship. You'll just hurt your knuckles.",
-  "Use that magnet-brain of yours! RIGHT-CLICK to lift a metal crate or barrel, then HOLD RIGHT-CLICK to charge and LET GO to throw.",
-  "Grab nuts and bolts as you go — golden microchips are worth 20 bolts each. Water bottles cool your circuits and restore power.",
-  "Manager Gearhart's office is way up on Floor 3. Stairs are on the east side. Good luck out there!"]});
+// (the factory is the tutorial: Rick guides it, Gearhart hosts the finale; their lines follow the
+//  tutorial step, see the TUTORIAL section further down)
+const rickNpc=makeHuman(3,0,19.6,0,{name:'Rivet Rick',skin:0xe0b48a,shirt:0x3b6fb6,pants:0x26446e,hat:0xf2c230,mustache:true,
+  lines:()=>tutRickLines(),onEnd:()=>tutDone('rick')});
 makeHuman(-8.5,0,21,Math.PI/2,{name:'Janitor Sal',skin:0x8d5a3b,shirt:0x6e7f45,pants:0x4e5a30,hat:0xdddddd,lines:[
-  "Psst. Hey, little fella. See those maintenance ducts?",
-  "Big bots can't fit in 'em, but you can. Press C to crouch and crawl right in.",
+  "Psst. Hey, little fella. Rick's training you up? Good. Here's a bonus tip, janitor to robot.",
+  "Big bots can't fit in the maintenance ducts, but you can. Press C to crouch and crawl right in.",
   "That duct by my mop bucket leads into a sealed storeroom. Somebody's been stashing golden microchips in there...",
-  "And there's another duct straight through the middle of the press machine. Shortcut AND treasure. You didn't hear it from me."]});
+  "Golden microchips are worth 20 bolts each. You didn't hear it from me."]});
 makeHuman(-8,6,-14.6,Math.PI*.8,{name:'Engineer Priya',skin:0xc68e5e,shirt:0xd8d8d8,pants:0x3a3a48,hat:0x2d9be0,lines:[
   "Boltley! Welcome to the Assembly Deck. Careful — the steam valves up here burst every few seconds.",
-  "My sensors say a GIANT Mechabot is behind this whole robot rebellion. It's hiding until the factory's Scrapbots and challenges are all dealt with.",
-  "When it shows up, it'll be too big for the stairs, so it'll stomp around the ground floor. Its slam makes a shockwave — JUMP over it!",
-  "Up close it swings a chainsaw, and from far away it fires its cannon. Keep moving, or hold a lifted crate in front of you as a shield!",
-  "Lift metal with right-click, HOLD to charge, and LET GO to throw. Fully charged throws hit hardest. Punching it won't do a thing.",
-  "The control room on this floor got welded shut, but there's a duct on the east side you could crawl through.",
-  "Stairs to Floor 3 are just over there. Manager Gearhart is waiting."]});
-makeHuman(-29.4,12,-2,Math.PI/2,{name:'Manager Gearhart',skin:0xf0c8a8,shirt:0x2a2f3a,pants:0x1e222a,hat:0xffffff,tie:true,
-  lines:()=>{const left=scrapsLeft(),todo=challenges.filter(c=>c.state!=='done');
-    if(BOSS.defeated)return["You scrapped that GIANT Mechabot... MAGNIFICENT!",`And you grabbed ${player.bolts} bolts' worth of loot along the way. Don't spend it all at once.`,"Boltley, by the authority vested in me by the Boltworks Factory... you are EMPLOYEE OF THE MONTH!"];
-    if(BOSS.summoned)return["Did you HEAR that?! Something enormous just crashed onto the factory floor!","That's the giant Mechabot — the one running this whole robot rebellion.","Punching it won't work. Lift metal with your mind and THROW it. Fully charged throws hit hardest. Go!"];
-    if(!metManager){metManager=true;return["Ah, there you are! Boltley, my new little robot employee.","I'm Manager Gearhart. Terrible first day, I know — every work-bot in my factory has gone rogue.",`There are ${left} rogue Scrapbots loose. Scrap every last one of them!`,`My crew also left you ${challenges.length} job${challenges.length===1?'':'s'} around the factory — look for the challenge signs and finish them all.`,"Do all that and... well, whatever is behind this rebellion will HAVE to show itself. Be ready."];}
-    const out=[];if(left>0)out.push(`Still ${left} Scrapbot${left>1?'s':''} out there, Boltley. Chop chop!`);
-    if(todo.length)out.push('Challenges still to do: '+todo.map(c=>c.name+(c.where?' ('+c.where+')':'')).join(', ')+'.');
-    if(!out.length)out.push("Everything's done... so why is the floor shaking?");
-    return out;},
-  onEnd:()=>{if(BOSS.defeated)setTimeout(win,300);}});
+  "My sensors say a GIANT Mechabot is behind this whole robot rebellion. If it shows up, it'll stomp around the ground floor.",
+  "Its slam makes a shockwave — JUMP over it! Up close it swings a chainsaw, and from far away it fires its cannon.",
+  "Pro tip: hold a lifted crate in front of you and it works as a shield against cannon shells.",
+  "Punching it won't do a thing. Lift metal with right-click, HOLD to charge, and LET GO to throw. Fully charged throws hit hardest.",
+  "Stairs to Floor 3 are just over there. Manager Gearhart is waiting in his office."]});
+const gearNpc=makeHuman(-29.4,12,-2,Math.PI/2,{name:'Manager Gearhart',skin:0xf0c8a8,shirt:0x2a2f3a,pants:0x1e222a,hat:0xffffff,tie:true,
+  lines:()=>tutGearhartLines(),onEnd:()=>{tutDone('meet');tutDone('promo');}});
 
 // ================= PICKUPS =================
 const pickups=[];
@@ -815,7 +810,7 @@ function setGlow(p,color,int){for(const m of p.mats){m.emissive.setHex(color);m.
 function wakeProps(){for(const p of props){p.sleep=false;p.sleepT=0;}}
 const PROPNAME={crate:'metal crate',barrel:'oil barrel',drum:'steel drum',gear:'gear',scrap:'scrap chunk',block:'steel block'};
 // ground
-for(const [t,x,z] of [['crate',5,23],['crate',-5,24],['barrel',6.2,23.4],['crate',10,4],['barrel',12,15],['drum',21,5],['barrel',22.5,14],['crate',15,3.5],['drum',18,16],['crate',9,10.5],['gear',23.5,9.5],['block',13,7],['crate',24,-8],['barrel',-6,-9],['drum',-18,-10],['crate',-14,-18],['crate',2,-18],['barrel',8,-20],['gear',-2,-14],['block',-26.5,4],['crate',29,3],['crate',28,4.5],['barrel',-14,18],['crate',-3,14]])addProp(t,x,0,z);
+for(const [t,x,z] of [['crate',5,23],['crate',-5,24],['barrel',6.2,23.4],['crate',10,4],['barrel',12,15],['drum',21,5],['barrel',22.5,14],['crate',15,3.5],['drum',18,16],['crate',9,10.5],['gear',23.5,9.5],['block',13,7],['crate',24,-8],['barrel',-6,-9],['drum',-18,-10],['crate',-14,-18],['crate',2,-18],['barrel',8,-20],['gear',-2,-14],['block',-26.5,4],['crate',29,3],['crate',28,4.5],['barrel',-14,18]])addProp(t,x,0,z);
 addProp('crate',-14,.8,-5);
 for(const z of [-6,-2,3,6])addProp('crate',-24.5,2.7,z);
 for(const z of [-5,0,5])addProp('barrel',-30.5,1.2,z);
@@ -1015,37 +1010,87 @@ function makeMechabot(x,y,z){
   const e={type:'mecha',g,root,...L,eye:eyes[0],mats:[bodyM,darkM,accM],pos:new V3(x,y,z),vel:new V3(),ext:new V3(),r:.9,h:2.85,hp:6,maxHp:6,speed:1.9,range:2.7,home:new V3(x,y,z),target:new V3(x,y,z),state:'patrol',timer:0,attackCd:1,windup:0,stun:0,flash:0,los:0,canSee:false,facing:rand(0,6),walk:0,solidProps:true,canStep:true,bounce:0,grounded:false,wasGrounded:false,groundCol:null,dead:false,bar:hpBar(),tauntCd:0,muzzle:muzzleRef,mGlow,sawTex:myTex,shootCd:rand(1,2.5),attack:'slam',aim:-.22,windMax:.8};
   enemies.push(e);return e;
 }
-for(const [x,y,z] of [[8,0,10],[-14,0,6],[-27,0,0],[-6,0,-10],[14,0,-8],[24,0,-3],[-18,0,-22],[4,0,-20],[-22,6,-18],[0,6,-15],[10,6,-28],[20,6,-17],[-26,12,-16],[-22,12,6],[28,12,-19]])makeScrapbot(x,y,z);
-// (the three regular Mechabots were replaced by ONE giant boss Mechabot that
-//  only arrives once every Scrapbot is scrapped and every challenge is done)
+// tutorial: three powered-down Scrapbots east of the press wake up at the "punch" step
+const TUT_BOTS=[[11.5,0,7.5],[15,0,10.2],[16.5,0,5.5]].map(([x,y,z])=>{const e=makeScrapbot(x,y,z);e.dormant=true;e.tut=true;e.facing=-Math.PI/2;e.eye.material.emissiveIntensity=.25;return e;});
+// (the giant boss Mechabot only arrives at the end of the tutorial, see TUTORIAL)
 const totalEnemies=enemies.length; // Scrapbots
-function aliveCount(){let n=0;for(const e of enemies)if(!e.dead&&!e.dormant)n++;return n;}
-function scrapsLeft(){let n=0;for(const e of enemies)if(e.type==='scrap'&&!e.dead)n++;return n;}
+function aliveCount(){let n=0;for(const e of enemies)if(!e.dead&&!e.dormant&&!e.away)n++;return n;}
+// factory Scrapbots only (modules may make Scrapbots in other regions)
+function scrapsLeft(){let n=0;for(const e of enemies)if(e.type==='scrap'&&!e.dead&&(e.region||'tutorial')==='tutorial')n++;return n;}
 
 // ================= CHALLENGES & BOSS GATE =================
-// Each challenge registers itself with registerChallenge({id,name,where}) and calls
-// c.complete() when finished. When every Scrapbot is scrapped AND every challenge is
-// complete, the boss gate opens and summonBoss() runs.
+// Each challenge registers itself with registerChallenge({id,name,where,region,kind}) and calls
+// c.complete() when finished. region defaults to 'afterlight'; only region:'tutorial' challenges
+// belong to the factory. The factory boss gate opens when the tutorial reaches its finale
+// (see TUTORIAL), every factory Scrapbot is scrapped and any factory challenges are done.
 const challenges=[];
 const tickHooks=[];
 const BOSS={summoned:false,defeated:false,ent:null};
 function registerChallenge(def){
-  const c={id:def.id,name:def.name,where:def.where||'',state:'todo',progress:'',reward:def.reward||'',
+  const c={id:def.id,name:def.name,where:def.where||'',state:save.done.includes(def.id)?'done':'todo',progress:'',reward:def.reward||'',region:def.region||'afterlight',kind:def.kind||'side',
     start(){if(c.state==='todo'){c.state='active';toast('Challenge started: '+c.name,'');}},
     setProgress(t){c.progress=t||'';},
-    complete(msg){if(c.state==='done')return;c.state='done';c.progress='';toast('CHALLENGE COMPLETE: '+c.name+(msg?' — '+msg:''),'gold');sfx.win();setTimeout(checkBossGate,1200);},
+    complete(msg){if(c.state==='done')return;c.state='done';if(!save.done.includes(c.id)){save.done.push(c.id);saveGame();}c.progress='';toast('CHALLENGE COMPLETE: '+c.name+(msg?' — '+msg:''),'gold');sfx.win();setTimeout(checkBossGate,1200);},
     reset(){if(c.state!=='done'){c.state='todo';c.progress='';}}};
   challenges.push(c);return c;
 }
-function challengesDone(){return challenges.every(c=>c.state==='done');}
+function challengesDone(){return challenges.filter(c=>c.region==='tutorial').every(c=>c.state==='done');}
 function checkBossGate(){
-  if(BOSS.summoned||scrapsLeft()>0||!challengesDone())return;
+  if(BOSS.summoned||!tutBossReady()||scrapsLeft()>0||!challengesDone())return;
   BOSS.summoned=true;
   summonBoss();
 }
 // replaced by the boss implementation (see BOSS MECHABOT section)
 let summonBoss=function(){toast('Something BIG is coming...','warn');};
 function onTick(fn){tickHooks.push(fn);}
+
+// ================= SAVE =================
+const SAVE_KEY='mlre.save.v1';
+let save={};try{save=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')||{};}catch(e){save={};}
+save.done=save.done||[];save.flags=save.flags||{};
+function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(e){}}
+function setFlag(k,v=true){save.flags[k]=v;saveGame();}
+function getFlag(k){return save.flags[k];}
+
+// ================= REGIONS (levels) =================
+// Every level is a region far apart in the same scene (camera.far is 220 m, so
+// other regions are never drawn). A region: {id,name,origin:V3,spawn:V3,facing,
+// env:{background,fog:{color,near,far},hemi:{sky,ground,intensity},sun:{color,intensity,offset:V3},exposure},
+// root:THREE.Group (shown only while you are there), objects:[] (extra objects to show/hide),
+// objective():html, onEnter(from), onExit(to), onTick(dt), killY, autoCheckpoint}
+const regions={};let curRegion='tutorial',regionLock=false;
+scene.add(sun.target);
+function defineRegion(r){r.objects=r.objects||[];regions[r.id]=r;if(r.root&&!r.root.parent)scene.add(r.root);if(r.id!==curRegion)setRegionVisible(r.id,false);return r;}
+function setRegionVisible(id,v){const r=regions[id];if(!r)return;if(r.root)r.root.visible=v;
+  for(const o of r.objects){if(!v){if(o.userData._rv===undefined)o.userData._rv=o.visible;o.visible=false;}else{if(o.userData._rv!==undefined){o.visible=o.userData._rv;delete o.userData._rv;}}}}
+function applyEnv(r){const e=r.env||{};
+  scene.background=e.background!==undefined?e.background:new THREE.Color(0x1b2027);
+  const f=e.fog||{color:0x1b2027,near:30,far:85};scene.fog=new THREE.Fog(f.color,f.near,f.far);
+  const h=e.hemi||{sky:0xcfe0ff,ground:0x4a3a2a,intensity:.55};hemi.color.setHex(h.sky);hemi.groundColor.setHex(h.ground);hemi.intensity=h.intensity;hemi.userData.base=h.intensity;
+  const su=e.sun||{color:0xfff0dd,intensity:1.9,offset:new V3(22,45,12)};sun.color.setHex(su.color);sun.intensity=su.intensity;
+  sun.userData.off=(su.offset||new V3(22,45,12)).clone();sun.position.copy(r.origin).add(sun.userData.off);sun.target.position.copy(r.origin);sun.target.updateMatrixWorld();
+  renderer.toneMappingExposure=e.exposure??1.05;}
+function fade(on,ms=600){const f=$('fade');f.style.transitionDuration=ms+'ms';f.classList.toggle('on',on);}
+// go to a region; spawn/facing default to the region's own. With fade:false it switches instantly.
+function goToRegion(id,o={}){const to=regions[id];if(!to){console.warn('no region',id);return;}
+  const doSwitch=()=>{const from=curRegion,R0=regions[from];if(R0&&R0.onExit)R0.onExit(id);
+    setRegionVisible(from,false);curRegion=id;setRegionVisible(id,true);applyEnv(to);
+    for(const e of enemies)e.away=(e.region||'tutorial')!==id;
+    dropHeld();const sp=o.spawn||to.spawn||to.origin;player.pos.copy(sp);player.vel.set(0,0,0);player.checkpoint.copy(sp);player.crouch=false;player.h=1.3;player.onLadder=false;
+    const fc=o.facing??to.facing??0;player.facing=fc;camYaw=fc+Math.PI;camPivot.copy(sp);
+    if(id!=='tutorial'){save.region=id;save.bolts=player.bolts;save.chips=player.chips;saveGame();}
+    if(to.onEnter)to.onEnter(from);if(o.onArrive)o.onArrive();lastObj='';};
+  if(o.fade===false){doSwitch();return;}
+  regionLock=true;fade(true,o.ms||700);
+  setTimeout(()=>{doSwitch();setTimeout(()=>{fade(false,o.ms||700);regionLock=false;if(to.name&&!o.quiet)toast(to.name,'gold');},o.hold||450);},o.ms||700);}
+// the factory is the tutorial region (its objects are collected at the end of the script)
+defineRegion({id:'tutorial',name:'Boltworks Factory — Tutorial',origin:new V3(0,0,0),spawn:new V3(0,0,22.5),facing:Math.PI});
+// Level 1 hub and the Level 2 realm. Their content lives in levels/*.js, missions/*.js and challenges/*.js;
+// those modules add meshes to regions.<id>.root and fill in env/objective/onEnter etc.
+defineRegion({id:'afterlight',name:'Level 1 — Afterlight',origin:new V3(600,0,0),spawn:new V3(600,0,8),facing:Math.PI,root:new THREE.Group(),killY:-20,
+  env:{background:new THREE.Color(0x120c2a),fog:{color:0x120c2a,near:40,far:190},hemi:{sky:0xb9a8ff,ground:0x2a1838,intensity:.8},sun:{color:0xffe2c0,intensity:1.4,offset:new V3(30,60,20)},exposure:1.1}});
+defineRegion({id:'clockrealm',name:'Level 2 — The Clockwork Rift',origin:new V3(1200,0,0),spawn:new V3(1200,0,30),facing:Math.PI,root:new THREE.Group(),killY:-20,
+  env:{background:new THREE.Color(0x1a1206),fog:{color:0x1a1206,near:30,far:160},hemi:{sky:0xffd890,ground:0x2a1a08,intensity:.8},sun:{color:0xffd8a0,intensity:1.5,offset:new V3(25,55,15)},exposure:1.05}});
 
 // ================= PLAYER STATE =================
 const player={pos:new V3(0,0,22.5),vel:new V3(),ext:new V3(),r:.3,h:1.3,hp:100,maxHp:100,bolts:0,chips:0,grounded:false,wasGrounded:false,groundCol:null,solidProps:true,canStep:true,bounce:0,crouch:false,onLadder:false,ladderCd:0,inv:0,knockT:0,punchCd:0,punchT:0,punchArm:0,punchHit:-1,coyote:0,facing:Math.PI,dead:false,checkpoint:new V3(0,0,22.5),walk:0,blink:2};
@@ -1069,17 +1114,14 @@ let lastHp=-1,lastBolts=-1,lastChips=-1,lastObj='';
 function bump(id){const el=$(id);el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');}
 function updateHUD(){
   if(player.hp!==lastHp){lastHp=player.hp;$('hpfill').style.width=Math.max(0,player.hp)+'%';$('hpfill').classList.toggle('low',player.hp<=30);}
+  if((player.bolts!==lastBolts||player.chips!==lastChips)&&curRegion!=='tutorial'&&started){save.bolts=player.bolts;save.chips=player.chips;saveGame();}
   if(player.bolts!==lastBolts){lastBolts=player.bolts;$('bolts').textContent=player.bolts;bump('boltsBox');}
   if(player.chips!==lastChips){lastChips=player.chips;$('chips').textContent=player.chips;bump('chipsBox');}
   let o='<b>OBJECTIVE</b><br>';
-  if(BOSS.defeated)o+='Giant Mechabot scrapped! Report to <b>Manager Gearhart</b> in the Floor 3 office.';
-  else if(BOSS.summoned)o+='<b>BOSS:</b> Scrap the <b>giant Mechabot</b>!<br>Lift metal and THROW it — charge for big hits.';
-  else{const left=scrapsLeft();
-    o+=left>0?`Scrap the Scrapbots: <b>${left}</b> / ${totalEnemies} left`:'All Scrapbots scrapped ✔';
-    const done=challenges.filter(c=>c.state==='done').length;
-    if(challenges.length){o+=`<br>Challenges: <b>${done}</b> / ${challenges.length}`;
-      for(const c of challenges)o+=`<div class="ch ${c.state}">${c.state==='done'?'✔':c.state==='active'?'▸':'○'} ${c.name}${c.state==='active'&&c.progress?' — '+c.progress:''}</div>`;}
-    if(!metManager)o+='<div>Report to Manager Gearhart (Floor 3 office)</div>';}
+  if(curRegion!=='tutorial'){const R=regions[curRegion];o=R&&R.objective?R.objective():o;if(o!==lastObj){lastObj=o;$('objective').innerHTML=o;}return;}
+  o=tutObjective(); // the factory is the tutorial (see TUTORIAL); factory challenges (region:'tutorial') are listed under it
+  const fc=challenges.filter(c=>c.region==='tutorial');
+  for(const c of fc)o+=`<div class="ch ${c.state}">${c.state==='done'?'✔':c.state==='active'?'▸':'○'} ${c.name}${c.state==='active'&&c.progress?' — '+c.progress:''}</div>`;
   if(o!==lastObj){lastObj=o;$('objective').innerHTML=o;}
 }
 let hurtT=0;
@@ -1096,7 +1138,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame()
 $('play').onclick=()=>{initAudio();started=true;document.body.classList.add('playing');$('title').classList.add('hidden');$('hud').classList.remove('hidden');requestLock();
   if(touchMode){try{const fs=document.documentElement.requestFullscreen;if(fs){const r=fs.call(document.documentElement,{navigationUI:'hide'});if(r&&r.then)r.then(()=>{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}).catch(()=>{});}}catch(e){}
     if(innerHeight>innerWidth)setTimeout(()=>{if(innerHeight>innerWidth)toast('Tip: turn your phone sideways for a wider view','gold');},900);}
-  toast('Welcome, Boltley! Talk to Rivet Rick — press F','gold');sfx.bleep();};
+  setTimeout(()=>{if(curRegion==='tutorial')toast('Welcome, Boltley! Talk to Rivet Rick — press F','gold');},30);sfx.bleep();};
 $('resume').onclick=()=>{requestLock();if(lockFailed){paused=false;$('pause').classList.add('hidden');}};
 $('again').onclick=()=>{$('win').classList.add('hidden');won=false;gameOver=false;requestLock();};
 document.addEventListener('contextmenu',e=>e.preventDefault());
@@ -1229,7 +1271,7 @@ function doPunchHit(){
   const fx=Math.sin(player.facing),fz=Math.cos(player.facing);
   const ox=player.pos.x,oz=player.pos.z,oy=player.pos.y+(player.crouch?.3:.7);
   let hit=false;
-  for(const e of enemies){if(e.dead||e.dormant)continue;const tx=e.pos.x-ox,tz=e.pos.z-oz,d=Math.hypot(tx,tz);if(d>1.05+e.r)continue;if(d>.01&&(tx*fx+tz*fz)/d<.3)continue;const ty=(e.pos.y+e.h/2)-oy;if(Math.abs(ty)>e.h/2+.6)continue;
+  for(const e of enemies){if(e.dead||e.dormant||e.away)continue;const tx=e.pos.x-ox,tz=e.pos.z-oz,d=Math.hypot(tx,tz);if(d>1.05+e.r)continue;if(d>.01&&(tx*fx+tz*fz)/d<.3)continue;const ty=(e.pos.y+e.h/2)-oy;if(Math.abs(ty)>e.h/2+.6)continue;
     hit=true;const hp=_v.set(e.pos.x-fx*e.r,oy,e.pos.z-fz*e.r);
     if(e.type==='mecha'){sparks(hp,18,0xffe080,7);sfx.clang(1);e.flash=.08;player.vel.x=-fx*7;player.vel.z=-fz*7;player.knockT=.2;shake=.25;
       if(e.tauntCd<=0){toast(e.boss?BOSS_PUNCH[Math.floor(Math.random()*BOSS_PUNCH.length)]:'CLANG! Too tough to punch — throw metal at it! (Right-click)','warn');e.tauntCd=4;}}
@@ -1257,7 +1299,7 @@ function rightUp(){
 }
 function aimPoint(){
   const o=camera.position;let t=raycastWorld(o,camFwd,90);let best=null,ba=.12;
-  for(const e of enemies){if(e.dead||e.dormant)continue;_v.set(e.pos.x,e.pos.y+e.h*.5,e.pos.z).sub(o);const d=_v.length();if(d>40)continue;const a=Math.acos(clamp(_v.dot(camFwd)/d,-1,1));if(a<ba){const lt=raycastWorld(o,_v.clone().divideScalar(d),d);if(lt>=d-1){ba=a;best=e;}}}
+  for(const e of enemies){if(e.dead||e.dormant||e.away)continue;_v.set(e.pos.x,e.pos.y+e.h*.5,e.pos.z).sub(o);const d=_v.length();if(d>40)continue;const a=Math.acos(clamp(_v.dot(camFwd)/d,-1,1));if(a<ba){const lt=raycastWorld(o,_v.clone().divideScalar(d),d);if(lt>=d-1){ba=a;best=e;}}}
   if(best)return new V3(best.pos.x,best.pos.y+best.h*.5,best.pos.z);
   return o.clone().addScaledVector(camFwd,t);
 }
@@ -1283,6 +1325,7 @@ function hurtPlayer(dmg,dx,dz,knock=6){
 function die(){player.dead=true;gameOver=true;dropHeld();$('dead').classList.remove('hidden');sfx.boom();puff(_v.set(player.pos.x,player.pos.y+.6,player.pos.z),14,0x777777,1.2);bolt.g.visible=false;
   setTimeout(()=>{player.pos.copy(player.checkpoint);player.vel.set(0,0,0);player.hp=player.maxHp;player.dead=false;gameOver=false;player.crouch=false;player.h=1.3;player.inv=2;bolt.g.visible=true;$('dead').classList.add('hidden');toast('Rebooted! Power restored.','good');},2600);}
 function killEnemy(e,dir){
+  if(e.onKill){if(e.dead)return;e.dead=true;e.g.visible=false;if(e.bar){e.bar.bg.visible=e.bar.fg.visible=false;}e.onKill(e,dir);return;}
   if(e.boss&&!e.finalBlast){startBossDeath(e,dir);return;}
   if(e.boss){bossFinalBlast(e);return;}
   e.dead=true;e.g.visible=false;e.bar.bg.visible=e.bar.fg.visible=false;
@@ -1293,10 +1336,9 @@ function killEnemy(e,dir){
   for(let i=0;i<n;i++){const a=rand(0,6.28);addPickup(Math.random()<.5?'nut':'bolt',c.x,e.pos.y+.3,c.z,new V3(Math.cos(a)*rand(1.5,3.5),rand(5,8),Math.sin(a)*rand(1.5,3.5)));}
   if(e.type==='mecha'){addPickup('chip',c.x,e.pos.y+.5,c.z,new V3(0,9,0));toast('MECHABOT SCRAPPED!','gold');}
   else{const s=addProp('scrap',e.pos.x,e.pos.y+.3,e.pos.z);s.vel.set((dir?dir.x:0)*3,5,(dir?dir.z:0)*3);}
-  if(e.type==='scrap'){const left=scrapsLeft();
-    if(left===0){toast(challengesDone()?'All Scrapbots scrapped!':'All Scrapbots scrapped! Finish the challenges to continue.','good');sfx.win();setTimeout(checkBossGate,1200);}
-    else if(left%5===0||left<=3)toast(`${left} Scrapbot${left>1?'s':''} left`,'');}
-  if(e.boss){BOSS.defeated=true;toast('THE GIANT MECHABOT IS DOWN! Report to Manager Gearhart.','good');sfx.win();}
+  if(e.type==='scrap'&&(e.region||'tutorial')==='tutorial'){const left=scrapsLeft();
+    if(left===0){toast('All Scrapbots scrapped!','good');sfx.win();setTimeout(checkBossGate,1200);}
+    else toast(`${left} Scrapbot${left>1?'s':''} left`,'');}
 }
 function damageEnemy(e,dmg,dir,from){
   if(e.dead||e.dying)return;e.hp-=dmg;e.flash=.15;e.stun=e.boss?.22:e.type==='mecha'?.5:.6;
@@ -1319,7 +1361,7 @@ function updateMachines(dt){
     if(y>c.bottom+.3)c.slammed=false;
     if(desc){
       if(ov(player,player.pos.x,player.pos.y,player.pos.z,c.col)&&!player.dead)hurtPlayer(25,player.pos.x<c.cx?-1:1,0,9);
-      for(const e of enemies)if(!e.dead&&!e.dormant&&ov(e,e.pos.x,e.pos.y,e.pos.z,c.col)&&!e.crushCd){e.crushCd=1;damageEnemy(e,e.type==='mecha'?2:3,{x:e.pos.x<c.cx?-1:1,z:0},_v2.set(e.pos.x,e.pos.y+e.h,e.pos.z).clone());}
+      for(const e of enemies)if(!e.dead&&!e.dormant&&!e.away&&ov(e,e.pos.x,e.pos.y,e.pos.z,c.col)&&!e.crushCd){e.crushCd=1;damageEnemy(e,e.type==='mecha'?2:3,{x:e.pos.x<c.cx?-1:1,z:0},_v2.set(e.pos.x,e.pos.y+e.h,e.pos.z).clone());}
     }
   }
   for(const e of enemies)if(e.crushCd){e.crushCd-=dt;if(e.crushCd<=0)e.crushCd=0;}
@@ -1355,7 +1397,7 @@ function updatePlayer(dt){
   let climbing=false;
   if(lad){const atTop=p.pos.y>=lad.top-.05;if(p.onLadder||(!p.grounded&&!atTop)||(upK&&!atTop&&!dialog)||(downK&&p.pos.y>lad.min.y+.05&&!dialog))climbing=true;}
   p.onLadder=climbing;
-  const speed=p.crouch?2.4:5.8;
+  const speed=(p.crouch?2.4:5.8)*(p.speedMul??1);
   if(climbing){
     p.vel.y=((upK?1:0)-(downK?1:0))*3.6*(dialog?0:1);
     const k=1-Math.exp(-10*dt);p.vel.x=lerp(p.vel.x,mx*1.6,k);p.vel.z=lerp(p.vel.z,mz*1.6,k);
@@ -1381,9 +1423,12 @@ function updatePlayer(dt){
   const sp=Math.hypot(p.vel.x,p.vel.z);
   if(!climbing){if(tk.state!=='idle'||p.punchT>0)p.facing=camYaw+Math.PI;else if(sp>.5&&ml>0)p.facing=Math.atan2(p.vel.x,p.vel.z);}
   // checkpoint
-  if(p.grounded&&!p.groundCol.moving&&!p.groundCol.conveyor&&!p.groundCol.prop){
+  if(curRegion!=='tutorial'){const R=regions[curRegion];
+    if(R&&R.autoCheckpoint!==false&&p.grounded&&p.groundCol&&!p.groundCol.moving&&!p.groundCol.conveyor&&!p.groundCol.prop&&!p.groundCol.noCheckpoint){p.cpT=(p.cpT||0)+dt;if(p.cpT>.6){p.cpT=0;p.checkpoint.copy(p.pos);}}
+    if(R&&p.pos.y<(R.killY??(R.origin.y-15))){p.pos.copy(p.checkpoint);p.vel.set(0,0,0);hurtPlayer(10,0,1,0);if(R.onFall)R.onFall();}}
+  else if(p.grounded&&!p.groundCol.moving&&!p.groundCol.conveyor&&!p.groundCol.prop){
     if(p.pos.y>11.5&&p.pos.x<-18)p.checkpoint.set(-20,12,-24);else if(p.pos.y>11.5&&p.pos.x>22)p.checkpoint.set(26,12,-16);else if(p.pos.y>5.5&&p.pos.y<6.5&&p.pos.z<-12)p.checkpoint.set(28,6,-14.5);}
-  if(p.pos.y<-15){p.pos.copy(p.checkpoint);p.vel.set(0,0,0);hurtPlayer(10,0,1,0);}
+  if(curRegion==='tutorial'&&p.pos.y<-15){p.pos.copy(p.checkpoint);p.vel.set(0,0,0);hurtPlayer(10,0,1,0);}
 }
 
 // ================= UPDATE: TELEKINESIS =================
@@ -1433,7 +1478,7 @@ function updateProps(dt){
     else{p.obj.rotation.x=lerp(p.obj.rotation.x,Math.round(p.obj.rotation.x/(Math.PI/2))*(Math.PI/2),.2);p.obj.rotation.z=lerp(p.obj.rotation.z,Math.round(p.obj.rotation.z/(Math.PI/2))*(Math.PI/2),.2);p.spin.multiplyScalar(.9);}
     if(p.thrown){p.thrownT+=dt;
       const sp=p.vel.length();
-      for(const e of enemies){if(e.dead||e.dormant)continue;const dx=e.pos.x-p.pos.x,dz=e.pos.z-p.pos.z,rr=e.r+p.r+.15;if(dx*dx+dz*dz>rr*rr)continue;const dy=(e.pos.y+e.h/2)-(p.pos.y+p.h/2);if(Math.abs(dy)>(e.h+p.h)/2+.1)continue;
+      for(const e of enemies){if(e.dead||e.dormant||e.away)continue;const dx=e.pos.x-p.pos.x,dz=e.pos.z-p.pos.z,rr=e.r+p.r+.15;if(dx*dx+dz*dz>rr*rr)continue;const dy=(e.pos.y+e.h/2)-(p.pos.y+p.h/2);if(Math.abs(dy)>(e.h+p.h)/2+.1)continue;
         const dmg=e.type==='mecha'?1+Math.floor(p.power*2.01):3;damageEnemy(e,dmg,{x:p.vel.x,z:p.vel.z},_v.set(p.pos.x,p.pos.y+p.h/2,p.pos.z).clone());
         p.vel.x*=-.25;p.vel.z*=-.25;p.vel.y=3;p.thrown=false;break;}
       if(p.thrownT>2.5||(p.thrownT>.15&&sp<4&&preSp<4))p.thrown=false;
@@ -1450,7 +1495,8 @@ function angLerp(a,b,t){let d=b-a;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)
 function updateEnemies(dt){
   const pp=player.pos;
   for(const e of enemies){
-    if(e.dead||e.dormant||e.boss)continue;
+    if(e.dead||e.dormant||e.away||e.boss)continue;
+    if(e.ai){e.ai(e,dt);continue;} // custom enemy types (modules) run their own AI
     e.flash-=dt;e.attackCd-=dt;e.los-=dt;e.stun-=dt;if(e.tauntCd)e.tauntCd-=dt;
     const tx=pp.x-e.pos.x,tz=pp.z-e.pos.z,dist=Math.hypot(tx,tz),dy=pp.y-e.pos.y;
     if(e.los<=0){e.los=.25+Math.random()*.1;e.canSee=false;
@@ -1575,7 +1621,7 @@ function animateEnemy(e,dt){
   if(show){const top=_v.set(e.pos.x,e.pos.y+e.h+(e.type==='mecha'?.65:.35),e.pos.z);e.bar.bg.position.copy(top);const right=_v2.set(Math.cos(camYaw),0,-Math.sin(camYaw));const w=e.type==='mecha'?1.3:.8;e.bar.bg.scale.set(w+.06,.13,1);e.bar.fg.scale.set(w*e.hp/e.maxHp,.08,1);e.bar.fg.position.copy(top).addScaledVector(right,-w/2);}
 }
 function separate(){
-  const all=enemies.filter(e=>!e.dead&&!e.dormant);
+  const all=enemies.filter(e=>!e.dead&&!e.dormant&&!e.away);
   for(let i=0;i<all.length;i++){const a=all[i];
     for(let j=i+1;j<all.length;j++){const b=all[j];if(Math.abs(a.pos.y-b.pos.y)>1.5)continue;const dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,d=Math.hypot(dx,dz),m=a.r+b.r;if(d<m&&d>1e-4){const k=(m-d)/2/d;a.pos.x-=dx*k;a.pos.z-=dz*k;b.pos.x+=dx*k;b.pos.z+=dz*k;}}
     if(!player.dead&&Math.abs(a.pos.y-player.pos.y)<Math.max(a.h,player.h)){const dx=player.pos.x-a.pos.x,dz=player.pos.z-a.pos.z,d=Math.hypot(dx,dz),m=a.r+player.r;if(d<m&&d>1e-4){const k=(m-d)/d;player.pos.x+=dx*k*.7;player.pos.z+=dz*k*.7;a.pos.x-=dx*k*.3;a.pos.z-=dz*k*.3;}}
@@ -1588,14 +1634,14 @@ function separate(){
 // ladders, ducts or the lift) and walks with its own simple 2D navigation that only
 // knows about big geometry; props in its way get kicked aside.
 const BS=2.65; // scale vs. a regular Mechabot (2.85 m tall -> ~7.5 m)
-const BOSS_LAND=new V3(14.5,0,18); // under the z=18 skylight, open floor between the bowling lane and the furnace (clear of NPCs)
+const BOSS_LAND=new V3(14.5,0,18); // under the z=18 skylight, open floor west of the furnace (clear of NPCs)
 const BOSS_BOUNDS={x1:-15.5,x2:23,z1:-9.3,z2:29.2}; // centre limits: F2 overhang z<-12, F3 deck x<-18, walls
 // big obstacles [x1,z1,x2,z2]: press machine, conveyor + crushers, furnace, freight lift, stash-room duct
 const BOSS_BLOCKS=[[-6,4,6,10],[-16.5,-7.2,8.5,-2.8],[20,21,32,32],[9.4,-12,14.6,-7.6],[-20,24.1,-11.8,25.9]];
 const BOSS_PUNCH=['CLANG! That just tickled its toenail. Throw metal at it! (Right-click)','BONK. The giant Mechabot didn\'t even notice. Lift and THROW metal!','Ow! Punching a 7-metre robot? Bold. Try a fully charged throw instead.','CLONK! Its ankle is harder than your fist. Right-click to lift metal!'];
 const bossE=makeMechabot(BOSS_LAND.x,0,BOSS_LAND.z);
 bossE.g.scale.setScalar(BS);bossE.g.visible=false;if(bossE.mGlow)bossE.mGlow.scale.setScalar(1.6);
-Object.assign(bossE,{boss:true,dormant:true,r:2.5,h:2.85*BS,hp:20,maxHp:20,speed:4.2,range:2.7*BS,attackCd:2,shootCd:3,quakeCd:9,phase:'hidden',pt:0,rage:false,wp:null,wpT:0,stuckT:0,lastP:new V3(),burst:0,burstT:0,dieT:0,boomT:0,facing:Math.PI});
+Object.assign(bossE,{boss:true,dormant:true,r:2.5,h:2.85*BS,hp:12,maxHp:12,speed:3.4,range:2.7*BS,attackCd:2,shootCd:3,quakeCd:9,phase:'hidden',pt:0,rage:false,wp:null,wpT:0,stuckT:0,lastP:new V3(),burst:0,burstT:0,dieT:0,boomT:0,facing:Math.PI});
 BOSS.ent=bossE;
 // floor rings: slam telegraph, travelling shockwaves, falling-object markers
 const ringGeo=new THREE.RingGeometry(.9,1,64).rotateX(-Math.PI/2),markGeo=new THREE.RingGeometry(.45,.75,24).rotateX(-Math.PI/2),discGeo=new THREE.CircleGeometry(1,40).rotateX(-Math.PI/2);
@@ -1682,7 +1728,7 @@ function fireBossShell(e){
 }
 let summonBossImpl=function(){
   const e=bossE;if(e.phase!=='hidden')return;e.phase='alarm';e.pt=0;bossAlarmT=0;
-  if(window.MLRE&&MLRE.bowling)BOSS_BLOCKS.push([19.3,10.8,24.8,15.2]); // the bowling pit's backstop + side walls
+  BOSS_BLOCKS.push([18.9,8.2,20.1,9.8]); // the tutorial's target dummy
   for(const n of npcs){const p=n.g.position;if(p.y<1&&bossIn(p.x,p.z,3))BOSS_BLOCKS.push([p.x-.6,p.z-.6,p.x+.6,p.z+.6]);} // walk round the ground-floor crew, not through them
   $('bossbanner').classList.remove('hidden');$('bossbsub').textContent=tt(player.pos.y>3?'Get down to the GROUND FLOOR — it\'s landing in the middle!':'Get clear of the middle of the ground floor!');
   toast('WARNING: GIANT MECHABOT INCOMING — get to the ground floor!','warn');
@@ -1715,7 +1761,7 @@ function bossFinalBlast(e){
   for(let i=0;i<3;i++){const a=i*2.09+rand(-.3,.3);addPickup('chip',e.pos.x,e.pos.y+.6,e.pos.z,new V3(Math.cos(a)*2.2,10,Math.sin(a)*2.2));}
   for(let i=0;i<4;i++){const s=addProp('scrap',e.pos.x+rand(-1,1),2+i*.6,e.pos.z+rand(-1,1));s.vel.set(rand(-6,6),rand(5,9),rand(-6,6));}
   $('bossbar').classList.add('hidden');$('bossarrow').classList.add('hidden');
-  BOSS.defeated=true;toast('GIANT MECHABOT SCRAPPED!','gold');toast('THE GIANT MECHABOT IS DOWN! Report to Manager Gearhart.','good');sfx.win();
+  BOSS.defeated=true;toast('GIANT MECHABOT SCRAPPED!','gold');sfx.win();
 }
 function updateBoss(dt){
   const e=bossE;
@@ -1785,7 +1831,7 @@ function updateBossArrow(e){
 }
 function bossFight(e,dt){
   const pp=player.pos;e.flash-=dt;e.attackCd-=dt;e.los-=dt;e.stun-=dt;e.shootCd-=dt;e.quakeCd-=dt;if(e.tauntCd)e.tauntCd-=dt;
-  if(!e.rage&&e.hp<=e.maxHp/2){e.rage=true;e.speed=4.8;toast('The giant Mechabot is FURIOUS! Its cannon fires twice now!','warn');tone(50,1.2,'sawtooth',.14,25);}
+  if(!e.rage&&e.hp<=e.maxHp/2){e.rage=true;e.speed=3.9;toast('The giant Mechabot is FURIOUS! Its cannon fires twice now!','warn');tone(50,1.2,'sawtooth',.14,25);}
   const tx=pp.x-e.pos.x,tz=pp.z-e.pos.z,dist=Math.hypot(tx,tz),dy=pp.y-e.pos.y;
   const onGround=!player.dead&&pp.y<1.6;
   if(e.los<=0){e.los=.25+Math.random()*.1;e.canSee=false;
@@ -1823,6 +1869,181 @@ function bossFight(e,dt){
   bossPushOut(e.pos,e.r);
   bossKickProps(e);
   e.facing=angLerp(e.facing,want,1-Math.exp(-turn*dt));
+}
+
+// ================= TUTORIAL (the factory) =================
+// A short guided tutorial: a step list (HUD panel + "Tutorial n/N"), a floating beacon that marks
+// where to go, and a finale with the giant Mechabot. Beating it -> Gearhart promotes Boltley and a
+// rift opens; walking into it sets the tutorialDone flag and goes to Afterlight (Level 1).
+const TUT_WALK=new V3(2,0,14.2),TUT_DUCT_W=new V3(-6.9,0,7),TUT_DUCT_E=new V3(6.9,0,7),TUT_DUMMY=new V3(19.5,0,9),TUT_THROWZONE=new V3(13,0,7);
+const TUT_GH_DOWN=new V3(4.6,0,14.6),TUT_RIFT=new V3(8.6,0,15.8),TUT_BOSS_CP=new V3(-21,0,13);
+const flatD=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+// jump practice: a stack of steel crates by the entrance (1.1 m: too tall to step, easy to jump)
+const tutCrateM=mat({map:T.crate,roughness:.45,metalness:.55});
+const tutJump=box(-5.4,0,12.7,-3,1.1,15.1,tutCrateM,{tile:1.2}).col;
+box(-5.42,1.08,12.68,-2.98,1.12,15.12,M.hazard,{collide:false,cast:false,tile:1});
+coinLine(-4.8,1.1,13.9,-3.6,13.9,3);
+// target dummy (thrown metal only); its board faces west, toward the crates
+const tutDummy=new THREE.Group();{
+  const tgt=tex(256,256,(g,w,h)=>{const c=w/2;for(let i=0;i<5;i++){g.fillStyle=i%2?'#f4f1ea':'#d8352a';g.beginPath();g.arc(c,c,c-i*c/5,0,7);g.fill();}g.fillStyle='#ffd34d';g.beginPath();g.arc(c,c,c/9,0,7);g.fill();},false);
+  const tm=mat({map:tgt,roughness:.6,emissive:0xffffff,emissiveMap:tgt,emissiveIntensity:.15});
+  const base=mesh(new THREE.CylinderGeometry(.55,.65,.18,16),M.dark);base.position.y=.09;tutDummy.add(base);
+  const post=mesh(new THREE.CylinderGeometry(.07,.07,1.6,8),M.steel);post.position.y=.9;tutDummy.add(post);
+  const board=new THREE.Group();board.position.y=1.65;tutDummy.add(board);
+  const disc=mesh(new THREE.CylinderGeometry(.75,.75,.1,32),[M.dark,tm,tm]);disc.rotation.z=Math.PI/2;board.add(disc);
+  tutDummy.userData.board=board;tutDummy.position.copy(TUT_DUMMY);scene.add(tutDummy);
+  box(TUT_DUMMY.x-.2,0,TUT_DUMMY.z-.75,TUT_DUMMY.x+.2,2.45,TUT_DUMMY.z+.75,null);
+}
+makeSign(17.2,0,12.4,Math.PI,'TARGET PRACTICE',['TELEKINESIS TARGET PRACTICE.','Right-click a crate to lift it. HOLD right-click to charge, LET GO to throw.','Only a POWER throw (charged halfway or more) counts. The dummy can take it.']);
+// beacon: tall soft beam, bobbing arrow and a pulsing floor ring
+const tutGradT=tex(4,64,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(255,255,255,1)');g.fillStyle=gr;g.fillRect(0,0,w,h);},false);
+const tutBeamM=new THREE.MeshBasicMaterial({color:0xffd34d,map:tutGradT,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+const tutBeacon=new THREE.Group();{
+  const beamM=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,9,20,1,true).translate(0,4.5,0),tutBeamM);tutBeacon.add(beamM);
+  const arrow=new THREE.Mesh(new THREE.ConeGeometry(.32,.6,4),new THREE.MeshBasicMaterial({color:0xffd34d}));arrow.rotation.x=Math.PI;tutBeacon.add(arrow);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.7,.92,32).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffd34d,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));ring.position.y=.04;tutBeacon.add(ring);
+  Object.assign(tutBeacon.userData,{beam:beamM,arrow,ring});tutBeacon.visible=false;scene.add(tutBeacon);
+}
+// the rift to Afterlight (opens after the finale)
+const tutRift=new THREE.Group();{
+  const sw=tex(256,256,(g,w,h)=>{const c=w/2;const gr=g.createRadialGradient(c,c,0,c,c,c);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.25,'rgba(200,170,255,.9)');gr.addColorStop(.7,'rgba(110,60,220,.55)');gr.addColorStop(1,'rgba(40,10,90,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);
+    g.lineCap='round';for(let a=0;a<5;a++){g.strokeStyle='rgba(160,255,255,.55)';g.lineWidth=6;g.beginPath();for(let t=0;t<1;t+=.02){const r=t*c*.95,an=a*Math.PI*2/5+t*4.2;const x=c+Math.cos(an)*r,y=c+Math.sin(an)*r;t?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();}},false);
+  const dm=new THREE.MeshBasicMaterial({map:sw,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,color:0xffffff});
+  const d1=new THREE.Mesh(new THREE.CircleGeometry(1.45,48),dm);const d2=new THREE.Mesh(new THREE.CircleGeometry(1.2,48),dm.clone());d2.material.color.setHex(0x80ffe8);d2.position.z=.02;
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.5,.09,8,56),new THREE.MeshBasicMaterial({color:0xc8a8ff}));
+  const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:T.glow,color:0x9a6bff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.8}));halo.scale.setScalar(6);
+  const core=new THREE.Group();core.position.y=1.65;core.add(d1,d2,ring,halo);tutRift.add(core);
+  const motes=[];for(let i=0;i<12;i++){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:T.glow,color:i%2?0x9ff4ff:0xd0b0ff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));m.scale.setScalar(.35);core.add(m);motes.push({m,a:i/12*6.28,r:rand(1.6,2.3),s:rand(.6,1.4),y:rand(-1.2,1.2)});}
+  const fl=new THREE.Mesh(new THREE.RingGeometry(.6,1.7,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x9a6bff,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false}));fl.position.y=.03;tutRift.add(fl);
+  const light=new THREE.PointLight(0xa080ff,0,14,1.6);light.position.y=1.7;tutRift.add(light);
+  Object.assign(tutRift.userData,{core,d1,d2,motes,light,floor:fl});tutRift.position.copy(TUT_RIFT);tutRift.scale.setScalar(.001);tutRift.visible=false;scene.add(tutRift);
+}
+const tut={i:0,t:0,ductIn:0,dummyCd:0,supplyCd:0,liftTarget:null,liftT:0,riftOpen:0,riftUsed:false,ghDown:false,wobble:0};
+const ghPos=()=>gearNpc.g.position;
+const TUT_STEPS=[
+  {id:'rick',name:'Meet Rivet Rick',text:()=>'Talk to <b>Rivet Rick</b> — walk up to him and press F',at:()=>rickNpc.g.position,lift:2.4},
+  {id:'walk',name:'Walking',text:()=>'Walk to the glowing <b>beacon</b> with W A S D (look around with the mouse)',at:()=>TUT_WALK,
+    check:()=>flatD(player.pos,TUT_WALK)<1.3&&player.pos.y<1},
+  {id:'jump',name:'Jumping',text:()=>'Jump up onto the <b>crate stack</b> — press SPACE',at:()=>_tv.set(-4.2,1.1,13.9),
+    check:()=>player.grounded&&player.groundCol===tutJump},
+  {id:'duct',name:'Crawling',text:()=>tut.ductIn?'Crawl all the way through the duct!':'Press C to crouch, then crawl through the <b>press duct</b>',
+    at:()=>tut.ductIn?(tut.ductIn<0?TUT_DUCT_E:TUT_DUCT_W):TUT_DUCT_W,
+    check:()=>{const p=player.pos;if(p.y<.9&&Math.abs(p.z-7)<.7&&Math.abs(p.x)<4.5&&!tut.ductIn)tut.ductIn=p.x<0?-1:1;
+      return tut.ductIn&&p.y<1&&Math.abs(p.x)>6.2&&Math.sign(p.x)!==tut.ductIn;}},
+  {id:'punch',name:'Punching',text:()=>`Punch the <b>Scrapbots</b>! LEFT-CLICK — three whacks each<span class="tg">Scrapped: <b>${3-tutBotsLeft()}</b> / 3</span>`,
+    at:()=>{let b=null,bd=1e9;for(const e of TUT_BOTS)if(!e.dead){const d=flatD(e.pos,player.pos);if(d<bd){bd=d;b=e;}}return b?b.pos:null;},lift:1.6,
+    start:()=>{for(const e of TUT_BOTS){if(e.dead)continue;e.dormant=false;e.eye.material.emissiveIntensity=2.5;e.stun=.6;sparks(_v.set(e.pos.x,e.pos.y+1,e.pos.z),10,0xff4020,4);}tone(300,.4,'square',.05,900);toast('The Scrapbots powered up! LEFT-CLICK to punch them!','warn');},
+    check:()=>tutBotsLeft()===0},
+  {id:'lift',name:'Telekinesis',text:()=>'Aim at a metal <b>crate</b> and RIGHT-CLICK to lift it with your mind',at:()=>tut.liftTarget?tut.liftTarget.pos:null,lift:1.5,
+    check:()=>tk.state!=='idle'},
+  {id:'throw',name:'Power throw',text:()=>(tk.state==='idle'?'Lift a crate again (RIGHT-CLICK), then throw it at the <b>target dummy</b>':'Throw it at the <b>target dummy</b>: HOLD RIGHT-CLICK to charge, LET GO to throw')+'<span class="tg">Charge it at least halfway!</span>',
+    at:()=>TUT_DUMMY,lift:2.9,check:()=>tut.hit},
+  {id:'floor2',name:'Floor 2',text:()=>'Ride the <b>freight lift</b> up to Floor 2<span class="tg">When it comes down, step onto the yellow platform and wait</span>',at:()=>player.groundCol===elev.col||player.pos.y>4?null:_tv.set(12,0,-10),lift:1.2,
+    check:()=>player.pos.y>5.5&&player.pos.z<-12.2&&player.grounded&&player.groundCol!==elev.col},
+  {id:'meet',name:'Meet the manager',text:()=>player.pos.y<11?'Take the <b>stairs</b> at the west end of Floor 2 up to Floor 3':'Meet <b>Manager Gearhart</b> in his office',
+    at:()=>player.pos.y<5?_tv.set(12,0,-10):player.pos.y<11?_tv.set(-5,6,-28):ghPos(),lift:2.4},
+  {id:'boss',name:'Giant Mechabot',text:()=>BOSS.ent.phase==='fight'||BOSS.ent.phase==='dead'?'<b>BOSS:</b> Scrap the <b>giant Mechabot</b>!<span class="tg">Lift metal and THROW it — charge for big hits. JUMP over shockwaves!</span>':'<b>Something huge is landing!</b> Get down to the ground floor<span class="tg">The long ladder outside the office goes all the way down.</span>',
+    at:()=>player.pos.y>11?_tv.set(-25,12,9.3):player.pos.y>5?_tv.set(28,6,-12.6):null,
+    start:()=>{player.checkpoint.copy(TUT_BOSS_CP);checkBossGate();},check:()=>BOSS.defeated},
+  {id:'promo',name:'Promotion',text:()=>'Talk to <b>Manager Gearhart</b> — he came down to the factory floor',at:()=>ghPos(),lift:2.4,
+    start:()=>{tut.ghDown=true;moveNpc(gearNpc,TUT_GH_DOWN,0);puff(_v.set(TUT_GH_DOWN.x,1,TUT_GH_DOWN.z),12,0xcccccc,1.2);sfx.bleep();
+      setTimeout(()=>toast('Manager Gearhart rushed down to the factory floor!','good'),1600);}},
+  {id:'rift',name:'The rift',text:()=>'Step into the glowing <b>rift</b>!<span class="tg">Next stop: Level 1 — Afterlight</span>',at:()=>TUT_RIFT,lift:3.6,
+    start:()=>openRift()}];
+const _tv=new V3();
+const tutStep=()=>TUT_STEPS[tut.i];
+function tutBotsLeft(){let n=0;for(const e of TUT_BOTS)if(!e.dead)n++;return n;}
+function tutIdx(id){return TUT_STEPS.findIndex(s=>s.id===id);}
+function tutBossReady(){return tut.i>=tutIdx('boss');}
+function moveNpc(n,p,rot){const it=interactables.find(i=>i.npc===n);n.g.position.copy(p);n.g.rotation.y=rot;n.base=rot;if(it)it.pos.copy(p);
+  if(n.col){n.col.min.set(p.x-.3,p.y,p.z-.3);n.col.max.set(p.x+.3,p.y+1.9,p.z+.3);}}
+function tutDone(id){
+  const s=tutStep();if(!s||s.id!==id||curRegion!=='tutorial')return;
+  tut.i++;tut.t=0;lastObj='';
+  // checkpoint at the end of each step (if standing on solid, static ground)
+  if(player.grounded&&player.groundCol&&!player.groundCol.moving&&!player.groundCol.prop&&!player.groundCol.conveyor&&id!=='meet')player.checkpoint.copy(player.pos);
+  const n=tutStep();
+  if(id!=='rift'){sfx.chip();toast('✔ '+s.name+(n&&n.id!=='boss'?' — nice!':''),'good');}
+  if(n&&n.start)n.start();
+}
+function openRift(){tutRift.visible=true;tut.riftOpen=.001;const p=_v.set(TUT_RIFT.x,1.6,TUT_RIFT.z);shockwave(_v2.set(TUT_RIFT.x,.05,TUT_RIFT.z),5,0xa080ff);sparks(p,40,0xc0a0ff,9);sfx.boom();tone(180,1.6,'sine',.12,720);tone(270,1.4,'triangle',.06,1080,.2);shake=Math.max(shake,.4);
+  toast('A glowing RIFT tore open in the factory!','gold');}
+function enterRift(){if(tut.riftUsed)return;tut.riftUsed=true;dropHeld();setFlag('tutorialDone',true);
+  sparks(_v.set(player.pos.x,player.pos.y+.8,player.pos.z),30,0xc0a0ff,6);tone(300,1.2,'sine',.12,1400);tone(450,1,'triangle',.06,1800,.15);
+  toast('TUTORIAL COMPLETE!','gold');goToRegion('afterlight',{ms:900,hold:600});}
+function tutLiftTarget(){let b=null,bd=1e9;for(const p of props){if(p.dead||p.held||p.pos.y>1.6)continue;const d=flatD(p.pos,player.pos);if(d<bd){bd=d;b=p;}}return bd<20?b:null;}
+function tutTick(dt){
+  if(curRegion!=='tutorial')return;
+  const s=tutStep();tut.t+=dt;
+  if(s){if(s.id==='lift'){tut.liftT-=dt;if(tut.liftT<=0){tut.liftT=.5;tut.liftTarget=tutLiftTarget();}}
+    if(s.check&&s.check())tutDone(s.id);}
+  // target dummy: a thrown prop that reaches the board
+  tut.dummyCd-=dt;const bd=tutDummy.userData.board;
+  for(const p of props){if(!p.thrown||p.dead||p.held||tut.dummyCd>0)continue;
+    if(Math.abs(p.pos.x-TUT_DUMMY.x)<p.r+.6&&Math.abs(p.pos.z-TUT_DUMMY.z)<p.r+.9&&p.pos.y+p.h>.8&&p.pos.y<2.5){
+      tut.dummyCd=.8;tut.wobble=1;sparks(_v.set(TUT_DUMMY.x-.2,1.65,TUT_DUMMY.z),18,0xffd060,6);sfx.clang(1);sfx.punch();shake=Math.max(shake,.2);
+      const st=tutStep();
+      if(st&&st.id==='throw'){if(p.power>=.5){tut.hit=true;toast(p.power>=.98?'BULLSEYE! MAXIMUM POWER THROW!':'BULLSEYE! POWER THROW!','gold');}
+        else toast(`Nice aim! But that was only ${Math.round(p.power*100)}% — HOLD right-click longer to charge, then let go`,'warn');}
+      else toast('BONK!','');}}
+  tut.wobble=Math.max(0,tut.wobble-dt*1.4);bd.rotation.x=Math.sin(tut.t*18)*.35*tut.wobble;
+  // never run out of crates for the lift/throw steps
+  if(s&&(s.id==='lift'||s.id==='throw')){tut.supplyCd-=dt;if(tut.supplyCd<=0){tut.supplyCd=2;let n=0;
+    for(const q of props)if(!q.dead&&q.pos.y<1.6&&flatD(q.pos,TUT_THROWZONE)<11)n++;
+    if(n<2){const x=TUT_THROWZONE.x+rand(-2,2),z=TUT_THROWZONE.z+rand(-2,2);const q=addProp('crate',x,6,z);q.vel.set(0,-2,0);puff(_v.set(x,6.5,z),5,0xaaaaaa,1);toast('Rick: Here — catch a spare crate!','');tut.supplyCd=6;}}}
+  // the rift: grow, swirl, motes; walk in to leave
+  if(tutRift.visible){const u=tutRift.userData;if(tut.riftOpen<1)tut.riftOpen=Math.min(1,tut.riftOpen+dt/1.4);
+    const k=smooth(tut.riftOpen);tutRift.scale.setScalar(Math.max(.001,k));u.d1.rotation.z-=dt*1.6;u.d2.rotation.z+=dt*2.4;u.core.position.y=1.65+Math.sin(tut.t*1.7)*.06;
+    u.light.intensity=k*(14+Math.sin(tut.t*5)*3);u.floor.material.opacity=.35+.2*Math.sin(tut.t*3);
+    for(const m of u.motes){m.a+=dt*m.s;m.m.position.set(Math.cos(m.a)*m.r,m.y+Math.sin(m.a*2)*.3,Math.sin(m.a)*m.r*.35);}
+    if(Math.random()<dt*20)emit(sparkPool,_v.set(TUT_RIFT.x+rand(-1.3,1.3),rand(.3,3),TUT_RIFT.z+rand(-.2,.2)),_v2.set(0,rand(.5,1.5),0),.8,.12,.02,0xc0a0ff,.9);
+    const st=tutStep();if(st&&st.id==='rift'&&tut.riftOpen>=1&&flatD(player.pos,TUT_RIFT)<1.25&&Math.abs(player.pos.y-TUT_RIFT.y)<1.5&&!player.dead){tutDone('rift');enterRift();}}
+  // beacon
+  const at=s&&s.at?s.at():null;
+  if(at&&!player.dead){const u=tutBeacon.userData;tutBeacon.visible=true;tutBeacon.position.copy(at);
+    u.arrow.position.y=(s.lift||1.8)+.35+Math.sin(tut.t*4)*.18;u.arrow.rotation.y+=dt*2;
+    const pulse=(tut.t*1.2)%1;u.ring.scale.setScalar(.6+pulse*.9);u.ring.material.opacity=.9*(1-pulse);
+    const near=flatD(at,player.pos)<3;tutBeamM.opacity=near?.12:.35;}
+  else tutBeacon.visible=false;
+}
+onTick(tutTick);
+function tutObjective(){
+  const s=tutStep();if(!s)return '<b>TUTORIAL COMPLETE</b>';
+  const at=s.at?s.at():null;const d=at?flatD(at,player.pos):0;
+  return tt(`<b>TUTORIAL</b><span class="tc">${tut.i+1} / ${TUT_STEPS.length}</span><br>${s.text()}`)+(at&&d>4?`<span class="tg">⬥ beacon ${Math.round(d)} m${Math.abs(at.y-player.pos.y)>3?(at.y>player.pos.y?' · upstairs':' · downstairs'):''}</span>`:'');
+}
+function tutRickLines(){
+  const s=tutStep(),id=s?s.id:'rift';
+  if(id==='rick')return["Hey there, new hire! You must be Boltley — the little robot employee everyone's talking about.",
+    "Bad timing, kiddo. The work-bots went haywire this morning. Before you go anywhere near them, you need Robot Basics.",
+    "I'll keep it quick. See that glowing beacon? Walk over to it with W A S D, and look around with the mouse.",
+    "Each time you finish a step, the beacon moves to the next one. Your list is up in the top-right corner. Off you go!"];
+  const tip={walk:"Just walk over to the glowing beacon — W A S D to move, the mouse to look around.",
+    jump:"Hop up onto that crate stack. Press SPACE to jump — run at it if you need a bit more oomph.",
+    duct:"Little robots fit where big ones can't. Press C to crouch next to the duct mouth in the press machine, then crawl through. Press C again to stand up.",
+    punch:"Those rusty Scrapbots east of the press? Walk up and LEFT-CLICK to punch. Three good whacks and they pop.",
+    lift:"Use that magnet-brain of yours! Aim at a metal crate or barrel and RIGHT-CLICK to lift it.",
+    throw:"Now HOLD RIGHT-CLICK to charge — watch the ring fill up — and LET GO to throw it at the target dummy. Halfway charged or more!",
+    floor2:"Freight lift's just south of here, by the conveyor. Stand on the yellow platform and it takes you up to Floor 2.",
+    meet:"Manager Gearhart's office is on Floor 3, at the west end. Take the stairs at the far end of Floor 2.",
+    boss:"That's the GIANT Mechabot! Don't punch it — throw metal at it! Fully charged throws hit hardest. And JUMP over the shockwaves!",
+    promo:"Gearhart came down to the floor to see you. Go on, he's waiting!",
+    rift:"A rift! Right here in my factory! Well, go on, kiddo — the manager says it's your job now."}[id]||"Good work, kiddo.";
+  return [tip];
+}
+function tutGearhartLines(){
+  const id=tutStep()?tutStep().id:'rift';
+  if(tut.i<tutIdx('meet'))return["Ah, the new hire! Splendid. But first things first: Robot Basics.","Rivet Rick is down by the entrance on the ground floor. Finish his training, then come and see me."];
+  if(id==='meet')return["Ah, there you are! Boltley, my new little robot employee.","I'm Manager Gearhart. Rick tells me you've finished Robot Basics. Splendid!",
+    "Now, about those rogue work-bots... my sensors say they're all taking orders from something BIG.","Hm? Do you feel that? The whole floor is shaking...",
+    "It's coming through the ROOF! Get down to the ground floor — the long ladder outside my office goes all the way down!"];
+  if(id==='boss')return["It's the GIANT Mechabot! It crashed onto the ground floor!","Take the long ladder outside my office — it goes all the way down. Lift metal and THROW it — charge for big hits!"];
+  if(id==='promo')return["You scrapped that GIANT Mechabot... on your FIRST DAY! MAGNIFICENT!",
+    "Boltley, by the authority vested in me by the Boltworks Factory, I hereby promote you from Little Robot Employee to...",
+    "...SENIOR Little Robot Employee! Comes with a shiny badge. The badge is imaginary. Budget cuts.",
+    "Now, your first assignment. That Mechabot was getting its orders from somewhere far away. When it blew apart, the signal ripped the air wide open...",
+    "...right over THERE! Follow the signal, find whoever is behind this, and report back. Off you go!"];
+  return["Go on, Senior Little Robot Employee! Step into the rift — the signal leads to a place called Afterlight."];
 }
 
 // ================= UPDATE: PICKUPS / STEAM / NPC =================
@@ -1927,10 +2148,16 @@ function win(){if(won)return;CHIP_TOTAL=Math.max(player.chips,CHIP_TOTAL_WORLD+c
 
 // ================= LOOP =================
 let last=performance.now();
+const _sf=new V3(),_sr=new V3(),_su=new V3(),_sy=new V3(0,1,0);
+function followSun(){const off=sun.userData.off;if(!off||!started)return;const c=player.pos,sh=sun.shadow.camera,tx=(sh.right-sh.left)/sun.shadow.mapSize.x;
+  _sf.copy(off).normalize();_sr.crossVectors(_sy,_sf).normalize();_su.crossVectors(_sf,_sr);
+  const a=Math.round(c.dot(_sr)/tx)*tx,b=Math.round(c.dot(_su)/tx)*tx,w=c.dot(_sf);
+  sun.target.position.copy(_sr).multiplyScalar(a).addScaledVector(_su,b).addScaledVector(_sf,w);sun.position.copy(sun.target.position).add(off);sun.target.updateMatrixWorld();}
 function loop(now){
   requestAnimationFrame(loop);
   const dt=Math.min(.05,(now-last)/1000);last=now;
   tick(dt);
+  followSun();
   renderer.render(scene,camera);
 }
 function tick(dt){
@@ -1938,7 +2165,8 @@ function tick(dt){
   if(active){
     time+=dt;if(!gameOver)playTime+=dt;
     updateMachines(dt);
-    updatePlayer(dt);
+    if(!regionLock)updatePlayer(dt);else{player.vel.set(0,0,0);}
+    {const R=regions[curRegion];if(R&&R.onTick&&!dialog)R.onTick(dt);}
     if(!dialog){updateProps(dt);updateEnemies(dt);separate();updateProjectiles(dt);updateBoss(dt);for(const f of tickHooks)f(dt);}
     updatePickups(dt);updateSteam(dt);updateNPCs(dt);updateInteract();updateHUD();updateHint();updateTouchUI();
   }else if(!started){time+=dt;updateMachines(dt);updateSteam(dt);}
@@ -1946,29 +2174,50 @@ function tick(dt){
   updateCamera(dt);
   if(active)updateTK(dt);
   animateBoltley(active?dt:0);
-  if(!started)for(const e of enemies)animateEnemy(e,0);
+  if(!started)for(const e of enemies)if(!e.ai)animateEnemy(e,0);
   hurtT=Math.max(0,hurtT-dt*2.2);$('hurt').style.opacity=hurtT;
 }
-for(const e of enemies)animateEnemy(e,0);
+for(const e of enemies)if(!e.ai)animateEnemy(e,0);
 requestAnimationFrame(loop);
-// ================= MODDING API (used by challenges/*.js) =================
+// title screen: CONTINUE resumes in the saved region; CLOCK IN becomes NEW GAME (clears the save);
+// "Skip tutorial" (only without a save) goes straight to Afterlight.
+// (runs after the level modules have loaded, so their regions exist)
+setTimeout(()=>{if(save.region&&save.region!=='tutorial'&&regions[save.region]){$('continue').classList.remove('hidden');$('play').textContent='NEW GAME ▸';$('skiptut').classList.add('hidden');}},0);
+const startGame=$('play').onclick;
+$('continue').onclick=()=>{const r=save.region;player.bolts=save.bolts|0;player.chips=save.chips|0;startGame();goToRegion(r,{fade:false});};
+$('skiptut').onclick=()=>{setFlag('tutorialDone',true);startGame();goToRegion('afterlight',{fade:false});};
+$('play').onclick=()=>{if($('play').textContent.startsWith('NEW')){try{localStorage.removeItem(SAVE_KEY);}catch(e){}location.reload();return;}startGame();};
+// everything built so far (except Boltley and particle pools) belongs to the factory/tutorial
+regions.tutorial.objects=scene.children.slice(_sceneMark).filter(o=>o!==bolt.g&&o!==sun.target);
+// ================= MODDING API (used by challenges/*.js, levels/*.js, missions/*.js) =================
 window.MLRE={THREE,V3,scene,camera,M,T,mat,mesh,box,boxGeo,colliders,props,addProp,setGlow,wakeProps,PROPNAME,pickups,addPickup,coinLine,
   makeSign,makeHuman,interactables,npcs,player,tk,enemies,makeScrapbot,makeMechabot,damageEnemy,killEnemy,hurtPlayer,toast,sfx,tone,noise,
   sparks,puff,shockwave,spawnDebris,pointLight,pipe,railing,tex,makeCanvas,raycastWorld,groundBelow,rand,lerp,clamp,ventMouths,ladders,steams,crushers,conveyors,elev,
   registerChallenge,challenges,onTick,checkBossGate,scrapsLeft,aliveCount,BOSS,
+  defineRegion,goToRegion,regions,setRegionVisible,fade,save,saveGame,setFlag,getFlag,bolt,hpBar,hemi,sun,renderer,win,
+  get currentRegion(){return curRegion;},get regionLock(){return regionLock;},
   get time(){return time;},get dialog(){return dialog;},get shake(){return shake;},set shake(v){shake=v;},
   get summonBoss(){return summonBoss;},set summonBoss(f){summonBoss=f;}};
 window.__game={player,enemies,props,pickups,tk,colliders,get camYaw(){return camYaw;},set camYaw(v){camYaw=v;},get camPitch(){return camPitch;},set camPitch(v){camPitch=v;},keys,start:()=>$('play').onclick(),step:(n,dt=1/60)=>{for(let i=0;i<n;i++)tick(dt);},state:()=>({paused,locked,lockFailed,started,dialog:!!dialog,alive:aliveCount(),time}),setLockFailed:()=>{lockFailed=true;paused=false;$('pause').classList.add('hidden');},touch,enableTouch,get touchMode(){return touchMode;},projectiles,punch,rightDown,rightUp,toggleCrouch,interact,advanceDialog,elev,crushers,steams,challenges,BOSS,checkBossGate,scrapsLeft,
   teleport:(x,y,z)=>{player.pos.set(x,y,z);player.vel.set(0,0,0);},
+  goToRegion:(id,o)=>goToRegion(id,Object.assign({fade:false},o||{})),get region(){return curRegion;},regions,
   completeAll:()=>{for(const c of challenges)c.complete();},
+  tut:{get step(){return TUT_STEPS[tut.i]?TUT_STEPS[tut.i].id:'done';},get i(){return tut.i;},steps:TUT_STEPS.map(s=>s.id),state:tut,done:tutDone,bots:TUT_BOTS,
+    skipTo:id=>{while(tut.i<TUT_STEPS.length&&TUT_STEPS[tut.i].id!==id)tutDone(TUT_STEPS[tut.i].id);}},
   scrapAll:()=>{for(const e of enemies)if(e.type==='scrap'&&!e.dead)killEnemy(e,{x:0,z:1});}};
 __game.bossDbg={ent:bossE,blocked:bossBlocked,bounds:BOSS_BOUNDS,ammo:bossAmmoCount};
 </script>
-<!-- challenges: each registers itself through window.MLRE -->
+<!-- LEVEL MODULES: levels/afterlight.js, missions/*.js, challenges/*.js, levels/clockrealm.js go here
+     (module scripts, in that order; each plugs in through window.MLRE) -->
+<script type="module" src="levels/afterlight.js"></script>
+<script type="module" src="missions/databots.js"></script>
+<script type="module" src="missions/clocktower.js"></script>
 <script type="module" src="challenges/bowling.js"></script>
 <script type="module" src="challenges/sorting.js"></script>
 <script type="module" src="challenges/timetrial.js"></script>
 <script type="module" src="challenges/hoops.js"></script>
 <script type="module" src="challenges/fuses.js"></script>
+<script type="module" src="challenges/wisps.js"></script>
+<script type="module" src="levels/clockrealm.js"></script>
 </body>
 </html>
