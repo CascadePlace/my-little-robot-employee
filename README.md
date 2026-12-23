@@ -66,7 +66,7 @@ Along the way, collect nuts and bolts, golden microchips (worth 20 bolts) and wa
 
 ## Wooden loot crates
 
-There are breakable **wooden crates** in every level (7 in the factory, 21 around Afterlight, 10 in the Clockwork Rift, 5 of them on the Climb's checkpoint pads). They are wood, so telekinesis can't lift them. Punch them open (big crates take two hits, small ones one) or smash them with thrown metal. Each one drops 2–5 bolts, and sometimes a **water bottle** that restores power (more often when Boltley is low). Smashed crates come back after about 90 seconds, and the timers are saved. Small crates stacked on big ones fall down when the crate under them breaks. In the tutorial finale the giant Mechabot stomps any crate it walks into.
+There are breakable **wooden crates** in every level (7 in the factory, 21 around Afterlight, 10 in the Clockwork Rift, 5 of them along the Climb). They are wood, so telekinesis can't lift them. Punch them open (big crates take two hits, small ones one) or smash them with thrown metal. Each one drops 2–5 bolts, and sometimes a **water bottle** that restores power (more often when Boltley is low). Smashed crates come back after about 90 seconds, and the timers are saved. Small crates stacked on big ones fall down when the crate under them breaks. In the tutorial finale the giant Mechabot stomps any crate it walks into.
 
 ## Level 1: Afterlight (the hub)
 
