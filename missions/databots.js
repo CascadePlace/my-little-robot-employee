@@ -52,7 +52,7 @@ function holoTex(text,col,col2,clean){return G.tex(512,160,(g,w,h)=>{g.clearRect
   if(!clean)for(let i=0;i<6;i++){const y=rand(10,h-20),hh=rand(4,14);g.drawImage(g.canvas,0,y,w,hh,rand(-30,30),y,w,hh);}},false);}
 
 // ---------- materials ----------
-const floorM=new THREE.MeshStandardMaterial({map:floorTex,roughness:.22,metalness:.65});
+const floorM=new THREE.MeshStandardMaterial({map:floorTex,roughness:.48,metalness:.5});
 const tileM=new THREE.MeshBasicMaterial({map:tileTex,transparent:true,blending:AB,depthWrite:false,color:0xffffff});
 const cubeM=new THREE.MeshStandardMaterial({map:cubeTex,emissiveMap:cubeTex,emissive:0xff40e0,emissiveIntensity:1.1,roughness:.3,metalness:.6});
 const crystalM=new THREE.MeshStandardMaterial({color:0x241838,roughness:.15,metalness:.45,emissive:0x8a1a8a,emissiveIntensity:.45,flatShading:true});
