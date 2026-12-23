@@ -1068,7 +1068,7 @@ function applyEnv(r){const e=r.env||{};
   const f=e.fog||{color:0x1b2027,near:30,far:85};scene.fog=new THREE.Fog(f.color,f.near,f.far);
   const h=e.hemi||{sky:0xcfe0ff,ground:0x4a3a2a,intensity:.55};hemi.color.setHex(h.sky);hemi.groundColor.setHex(h.ground);hemi.intensity=h.intensity;hemi.userData.base=h.intensity;
   const su=e.sun||{color:0xfff0dd,intensity:1.9,offset:new V3(22,45,12)};sun.color.setHex(su.color);sun.intensity=su.intensity;
-  sun.position.copy(r.origin).add(su.offset||new V3(22,45,12));sun.target.position.copy(r.origin);sun.target.updateMatrixWorld();
+  sun.userData.off=(su.offset||new V3(22,45,12)).clone();sun.position.copy(r.origin).add(sun.userData.off);sun.target.position.copy(r.origin);sun.target.updateMatrixWorld();
   renderer.toneMappingExposure=e.exposure??1.05;}
 function fade(on,ms=600){const f=$('fade');f.style.transitionDuration=ms+'ms';f.classList.toggle('on',on);}
 // go to a region; spawn/facing default to the region's own. With fade:false it switches instantly.
@@ -1078,7 +1078,7 @@ function goToRegion(id,o={}){const to=regions[id];if(!to){console.warn('no regio
     for(const e of enemies)e.away=(e.region||'tutorial')!==id;
     dropHeld();const sp=o.spawn||to.spawn||to.origin;player.pos.copy(sp);player.vel.set(0,0,0);player.checkpoint.copy(sp);player.crouch=false;player.h=1.3;player.onLadder=false;
     const fc=o.facing??to.facing??0;player.facing=fc;camYaw=fc+Math.PI;camPivot.copy(sp);
-    if(id!=='tutorial'){save.region=id;saveGame();}
+    if(id!=='tutorial'){save.region=id;save.bolts=player.bolts;save.chips=player.chips;saveGame();}
     if(to.onEnter)to.onEnter(from);if(o.onArrive)o.onArrive();lastObj='';};
   if(o.fade===false){doSwitch();return;}
   regionLock=true;fade(true,o.ms||700);
@@ -1114,6 +1114,7 @@ let lastHp=-1,lastBolts=-1,lastChips=-1,lastObj='';
 function bump(id){const el=$(id);el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');}
 function updateHUD(){
   if(player.hp!==lastHp){lastHp=player.hp;$('hpfill').style.width=Math.max(0,player.hp)+'%';$('hpfill').classList.toggle('low',player.hp<=30);}
+  if((player.bolts!==lastBolts||player.chips!==lastChips)&&curRegion!=='tutorial'&&started){save.bolts=player.bolts;save.chips=player.chips;saveGame();}
   if(player.bolts!==lastBolts){lastBolts=player.bolts;$('bolts').textContent=player.bolts;bump('boltsBox');}
   if(player.chips!==lastChips){lastChips=player.chips;$('chips').textContent=player.chips;bump('chipsBox');}
   let o='<b>OBJECTIVE</b><br>';
@@ -2147,10 +2148,16 @@ function win(){if(won)return;CHIP_TOTAL=Math.max(player.chips,CHIP_TOTAL_WORLD+c
 
 // ================= LOOP =================
 let last=performance.now();
+const _sf=new V3(),_sr=new V3(),_su=new V3(),_sy=new V3(0,1,0);
+function followSun(){const off=sun.userData.off;if(!off||!started)return;const c=player.pos,sh=sun.shadow.camera,tx=(sh.right-sh.left)/sun.shadow.mapSize.x;
+  _sf.copy(off).normalize();_sr.crossVectors(_sy,_sf).normalize();_su.crossVectors(_sf,_sr);
+  const a=Math.round(c.dot(_sr)/tx)*tx,b=Math.round(c.dot(_su)/tx)*tx,w=c.dot(_sf);
+  sun.target.position.copy(_sr).multiplyScalar(a).addScaledVector(_su,b).addScaledVector(_sf,w);sun.position.copy(sun.target.position).add(off);sun.target.updateMatrixWorld();}
 function loop(now){
   requestAnimationFrame(loop);
   const dt=Math.min(.05,(now-last)/1000);last=now;
   tick(dt);
+  followSun();
   renderer.render(scene,camera);
 }
 function tick(dt){
@@ -2177,7 +2184,7 @@ requestAnimationFrame(loop);
 // (runs after the level modules have loaded, so their regions exist)
 setTimeout(()=>{if(save.region&&save.region!=='tutorial'&&regions[save.region]){$('continue').classList.remove('hidden');$('play').textContent='NEW GAME ▸';$('skiptut').classList.add('hidden');}},0);
 const startGame=$('play').onclick;
-$('continue').onclick=()=>{const r=save.region;startGame();goToRegion(r,{fade:false});};
+$('continue').onclick=()=>{const r=save.region;player.bolts=save.bolts|0;player.chips=save.chips|0;startGame();goToRegion(r,{fade:false});};
 $('skiptut').onclick=()=>{setFlag('tutorialDone',true);startGame();goToRegion('afterlight',{fade:false});};
 $('play').onclick=()=>{if($('play').textContent.startsWith('NEW')){try{localStorage.removeItem(SAVE_KEY);}catch(e){}location.reload();return;}startGame();};
 // everything built so far (except Boltley and particle pools) belongs to the factory/tutorial
