@@ -104,7 +104,7 @@ function shot(i,u,T){const H=F.poseS?F.poseS.rise:1;
     case 2:camP.set(-4.2,17.4,11).lerp(_a.set(-1.8,17.8,9.6),ease(u));camL.set(0,17.4,.4);break;
     case 3:camP.set(17,7,13).lerp(_a.set(15,8.5,9),ease(u));camL.set(0,10,5);break;
     case 4:{const th=lerp(-.38,.38,ease(u));camP.set(Math.sin(th)*21,9.5,Math.cos(th)*21);camL.set(0,12,0);break;}
-    default:{const k=ease((u-.3)/.7);camP.set(lerp(1.7,9,k),lerp(1.1,5.5,k),lerp(-3,7,k)).add(BP).sub(O);camL.set(0,lerp(.8,9,k),lerp(0,-12,k)).add(BP).sub(O);}}
+    default:{const k=ease((u-.3)/.7);camP.set(lerp(1.7,10,k),lerp(1.1,8,k),lerp(-3,10,k)).add(BP).sub(O);camL.set(0,lerp(.8,12.5,k),lerp(0,-12,k)).add(BP).sub(O);}}
   camP.add(O);camL.add(O);
   const asp=M.camera.aspect||1.6;if(asp<1.25&&(i===0||i===2||i===3)){const f=Math.min(1.7,1.25/asp);_b.copy(camP).sub(camL).multiplyScalar(f);camP.copy(camL).add(_b);if(camP.y<.6)camP.y=.6;}}
 
