@@ -377,7 +377,10 @@ function lumenLines(){const met=M.getFlag('metLumen'),sd=sides(),sdone=sd.filter
     "Side missions are optional, but fun — and the spirits pay in shiny bolts. Every bridge has a signpost, and your list is up in the corner.",
     "Off you go, little bolt! Come and talk to me any time."];
   const out=[];
-  if(gate.open){out.push(M.getFlag('realmVisited')?"Welcome back, Boltley! The lanterns kept your spot warm.":"The gate is OPEN! Both locks are glowing. You did it, Boltley!");out.push("Walk through the Spirit Gate to reach the Clockwork Rift. Something big ticks over there... be careful.");}
+  const cb=chal('clockbolt'),cbDone=(cb&&cb.state==='done')||M.getFlag('clockboltDefeated');
+  if(cbDone){out.push("BOLTLEY! You beat Corrupted Clockbolt! Time flows again — I can hear every clock in Afterlight ticking in tune.");out.push("The gate stays open, so you can visit the Clockwork Rift any time. Rest up here between adventures, little bolt.");}
+  else if(gate.open){out.push(M.getFlag('realmVisited')?"Welcome back, Boltley! The lanterns kept your spot warm.":"The gate is OPEN! Both locks are glowing. You did it, Boltley!");out.push("Walk through the Spirit Gate to reach the Clockwork Rift. Something big ticks over there... be careful.");}
+  else if(!todo.length)out.push("Both locks are glowing! Come over to the Spirit Gate, behind the Lightwell, and watch it open.");
   else if(todo.length===2)out.push("Two locks, two main missions: the Corrupted Sector (front-left, beside the gate) and the Spirit Clock Tower (right bridge, then left at the crossing).");
   else out.push(todo[0]==='databots'?"One lock down! Now get the gate key back from the Data Bots in the Corrupted Sector — front-left, beside the gate.":"One lock down! Now fix the Spirit Clock Tower — take the right bridge, then turn left at the crossing.");
   const next=sd.find(c=>c.state!=='done');
@@ -388,8 +391,12 @@ function setSocket(id,lit,live){const s=gate.sockets[id];if(!s||s.lit===lit)retu
     if(M.currentRegion==='afterlight')M.toast(`A lock on the Spirit Gate lights up! (${MAIN_IDS.filter(isDone).length}/2)`,'good');}}
 function setGateOpen(instant){gate.open=true;M.setFlag('gateOpen',true);const i=gate.col&&M.colliders.indexOf(gate.col);if(i>=0)M.colliders.splice(i,1);
   if(instant){gate.barrier.visible=false;gate.portal.visible=true;gate.portal.material.opacity=.7;gate.anim=-1;gate.crest.material.emissiveIntensity=2;}}
+function nearGate(){const p=M.player.pos;return M.currentRegion==='afterlight'&&p.y<8&&Math.hypot(p.x-GATE.x,p.z-GATE.z)<38;}
+let gateReadyTold=false;
 function refreshGate(live){for(const id of MAIN_IDS)setSocket(id,isDone(id),live);
-  if(!gate.open&&bothDone()){if(!live||M.getFlag('gateOpen'))setGateOpen(true);else if(gate.anim<0)gate.anim=0;}}
+  if(!gate.open&&bothDone()){if(!live||M.getFlag('gateOpen'))setGateOpen(true);else if(gate.anim<0){
+    // the opening plays where Boltley can see it: wait until he is back near the plaza
+    if(nearGate())gate.anim=0;else if(!gateReadyTold){gateReadyTold=true;setTimeout(()=>M.toast('Both locks are lit! Head back to the Spirit Gate by the plaza.','gold'),2600);}}}}
 refreshGate(false);
 
 // ---------- Boltley shines in Afterlight ----------
@@ -478,7 +485,9 @@ Object.assign(R,{
     for(const c of mains)if(!MAIN_IDS.includes(c.id))o+=`<div class="ch ${c.state}">${ck(c.state)} ${c.name}${c.state!=='done'&&c.progress?' — '+c.progress:''}</div>`;
     const sd=sides(),n=sd.filter(c=>c.state==='done').length;o+=`<div>Side missions: <b>${n}</b> / ${Math.max(6,sd.length)}</div>`;
     for(const c of sd)o+=`<div class="ch ${c.state}">${ck(c.state)} ${c.name}${c.state==='active'&&c.progress?' — '+c.progress:''}</div>`;
-    o+=`<div>Gate: <b>${gate.open?'OPEN ✔':gate.anim>=0?'opening...':'sealed'}</b>${gate.open?' — walk through it!':''}</div>`;return o;}});
+    const cb=chal('clockbolt'),cbDone=(cb&&cb.state==='done')||M.getFlag('clockboltDefeated');
+    o+=`<div>Gate: <b>${gate.open?'OPEN ✔':gate.anim>=0?'opening...':bothDone()?'unlocked':'sealed'}</b>${gate.open&&!cbDone?' — walk through it!':!gate.open&&gate.anim<0&&bothDone()?' — go to the gate!':''}</div>`;
+    if(cbDone)o+='<div class="ch done">✔ Level 2: Corrupted Clockbolt defeated</div>';return o;}});
 if(M.currentRegion==='afterlight'){shineOn();}
 
 // debug / API for other modules and tests
