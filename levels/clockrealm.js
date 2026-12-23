@@ -387,7 +387,7 @@ function respawnPool(){propRw.length=0;pool.forEach((p,i)=>{if(p===tk.obj&&tk.st
 function resetFight(){wipeRound();F.st='dormant';F.deaths=0;F.time=0;F.rise=0;F.slump=1;F.doorK=0;F.rsT=-1;
   setBarrier(false);barEl.style.display='none';nameEl.style.opacity=0;rsEl.style.opacity=0;}
 // Boltley went down mid-fight: the whole round restarts (called on the frame he dies)
-function roundLost(){F.deaths++;wipeRound();F.st='restart';F.rsT=-1;F.rsN=-1;F.rise=1;nameEl.style.opacity=0;updBar(true);}
+function roundLost(){F.deaths++;wipeRound();F.st='restart';F.rsT=-1;F.rsN=-1;F.rise=1;nameEl.style.opacity=0;rsEl.style.opacity=0;updBar(true);}
 // ...and on the frame he reboots: back at the ring entrance, facing the boss, then a short countdown
 function roundRestart(){player.pos.copy(LAND);player.vel.set(0,0,0);player.facing=PI;player.hp=player.maxHp;player.inv=Math.max(player.inv,1);if(window.__game)window.__game.camYaw=0;
   F.rsT=0;F.rsN=-1;rsM.textContent=`Clockbolt has reset! Try again — try #${F.deaths+1}`;rsEl.style.opacity=1;tone(520,.3,'sine',.07,780);toast('ROUND RESTART — Clockbolt is back to full power. You can do it!','gold');}
@@ -568,7 +568,7 @@ function updateDying(dt){F.t+=dt;F.dieFx-=dt;
   if(F.t>3.7&&!F.winShown&&!player.dead&&!M.regionLock&&!M.dialog){F.winShown=true;if(M.clockboltCine)playCine();else{F.st='dead';victory();}}}
 // the corruption shatters off Clockbolt (the clock itself survives, calm and golden)
 const purpleM=new THREE.MeshBasicMaterial({color:0xb040ff});
-function purify(){F.calm=true;F.poseS=null;F.pose.rise=0;setCalmLook();for(const c of B.cracks)c.scale.set(1,1,1);B.body.position.set(0,0,0);setBarrier(false);barEl.style.display='none';
+function purify(){F.calm=true;F.poseS=null;F.pose.rise=0;setCalmLook();for(const c of cogs)setCog(c,false,false);for(const c of B.cracks)c.scale.set(1,1,1);B.body.position.set(0,0,0);setBarrier(false);barEl.style.display='none';
   _a.set(CX,9,CZ);M.shake=1.2;sfx.boom();sfx.slam(1);[784,988,1175,1568].forEach((f,i)=>tone(f,.9,'triangle',.07,null,.15+i*.12));noise(1.5,.5,2500,'highpass');
   for(let k=0;k<3;k++)shockwave(_a.set(CX,.2+k*3,CZ),12+k*5,k%2?0xffd070:0xc070ff);sparks(_a.set(CX,10,CZ),60,0xc070ff,14);sparks(_a,40,0xffd060,10);puff(_a,16,0xb090c0,2.5);
   spawnDebris(_a.set(CX,9,CZ),12,[glassShardM,purpleM]);
@@ -674,7 +674,7 @@ function animCalm(dt){const T=M.time,ps=F.pose;const cine=M.clockboltCine&&M.clo
   B.head.rotation.x=(1-up)*.4+S.bow*.32+(ps.talk?Math.sin(T*6.5)*.05:0)-S.joy*.15;B.head.rotation.z=Math.sin(T*.9)*.06*up+Math.sin(T*6)*.1*S.joy;
   const ka=1-Math.exp(-7*dt);
   for(const ar of B.arms){let sx=-.12-(1-up)*.1,sz=ar.s*.28,ex=-.45;
-    if(S.bow>.01){sx=lerp(sx,-.95,S.bow);ex=lerp(ex,-1.3,S.bow);sz=lerp(sz,ar.s*.12,S.bow);}
+    if(S.bow>.01){sx=lerp(sx,ar.s>0?-.45:.25,S.bow);ex=lerp(ex,ar.s>0?-1.5:-.3,S.bow);sz=lerp(sz,ar.s>0?-.6:ar.s*.2,S.bow);}   // one hand on the chest, a polite bow
     if(ar.s>0&&S.wave>.01){sx=lerp(sx,-2.75,S.wave);sz=lerp(sz,ar.s*.85,S.wave);ex=lerp(ex,-.55+Math.sin(T*7)*.55,S.wave);}
     if(S.joy>.01){sx=lerp(sx,-2.85+Math.sin(T*8+ar.s*1.6)*.18,S.joy);sz=lerp(sz,ar.s*.75,S.joy);ex=lerp(ex,-.35,S.joy);}
     ar.sh.rotation.x=lerp(ar.sh.rotation.x,sx,ka);ar.sh.rotation.z=lerp(ar.sh.rotation.z,sz,ka);ar.el.rotation.x=lerp(ar.el.rotation.x,ex,ka);}
@@ -705,7 +705,7 @@ function updatePit(){const p=player.pos;if(player.dead||p.y>-1.2)return;const r=
 Object.assign(REG,{
   env:envOf(defeated()?ENV1:ENV0),
   objective(){
-    if(F.st==='dead'||defeated())return'<b>LEVEL 2 COMPLETE!</b><br>Corrupted Clockbolt is scrapped and time flows again.<br>Walk back through the <b>gate</b> to return to <b>Afterlight</b>.';
+    if(F.st==='dead'||defeated())return'<b>LEVEL 2 COMPLETE!</b><br>Clockbolt is un-corrupted and time flows again.<br>Walk back through the <b>gate</b> to return to <b>Afterlight</b>.';
     if(F.st==='dormant')return'<b>LEVEL 2 — THE CLOCKWORK RIFT</b><br>Follow the path to the great <b>clock ring</b>. Something huge is ticking there…';
     if(F.st==='intro')return'<b>BOSS:</b> Corrupted Clockbolt is waking up!';
     if(F.st==='restart')return`<b>ROUND RESTART!</b> Clockbolt is back to full power — get ready!<br><small>Try #${F.deaths+1}</small>`;
