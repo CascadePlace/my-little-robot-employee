@@ -1359,10 +1359,10 @@ function throwHeld(){
   // the shove: rings + flash at the hands, recoil kick; a full charge adds a ground shockwave and a white blast
   const full=pw>=1,yaw=player.facing,hm=ATK.hv?ATK.hM:_hp.set(player.pos.x+Math.sin(yaw)*.45,player.pos.y+(player.crouch?.4:1),player.pos.z+Math.cos(yaw)*.45);
   ATK.thr=.5;ATK.thrPw=pw;ATK.flare=full?1:0;ATK.hp=1;
-  fxFlash(hm,full?0xffffff:0x80f0ff,.3,1+pw*1.2,.16,1);fxRing(hm,yaw,camPitch*.8,0x50e8ff,.15,.8+pw*1.1,.24,.9);
+  hm.addScaledVector(dir,.35);fxFlash(hm,full?0xffffff:0x80f0ff,.3,1+pw*1.2,.16,1);fxRing(hm,yaw,camPitch*.8,0x50e8ff,.15,.8+pw*1.1,.24,.9);
   sparkCone(hm,8+Math.round(pw*14),0x60e8ff,6+pw*8,dir.x,dir.y+.1,dir.z,.35);
   tone(70,.2,'sine',.18+.2*pw,35);shake=Math.max(shake,.08+.22*pw);camKick=-.1-.15*pw;
-  if(full){fxRing(_v2.copy(hm).addScaledVector(dir,.5),yaw,camPitch*.8,0xffffff,.1,1.6,.32,.8);fxFlash(c,0xffffff,o.r*2,o.r*5,.2,.9);
+  if(full){fxRing(_v2.copy(hm).addScaledVector(dir,.6),yaw,camPitch*.8,0xffffff,.1,1.6,.32,.8);fxFlash(c,0xffffff,o.r*2,o.r*5,.2,.9);
     if(player.grounded)shockwave(_v.set(player.pos.x,player.pos.y,player.pos.z),2.4,0x60e8ff);
     noise(.35,.25,500);tone(160,.45,'sawtooth',.05,45);tone(1200,.3,'sine',.04,2400);sparks(c,16,0xffffff,8);}
 }
