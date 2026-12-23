@@ -79,6 +79,7 @@ function skipLine(){if(!on||endT>=0)return;const now=performance.now();if(now-la
 function play(o={}){if(on)return;on=true;opts=o;endT=-1;tickT=0;sparkT=0;
   if(M.tk.state!=='idle'){for(const t of ['keydown','keyup'])document.dispatchEvent(new KeyboardEvent(t,{code:'KeyQ',bubbles:true}));}
   if(player.crouch){player.crouch=false;player.h=1.3;}
+  player.punchT=0;player.punchHit=-1; // a swing already under way must not land (or keep animating) once the cutscene owns Boltley
   player.pos.copy(BP);player.vel.set(0,0,0);player.facing=Math.PI;
   document.body.classList.add('cbCineOn');box.classList.add('on');void box.offsetWidth;box.classList.add('in');
   showLine(0);}
