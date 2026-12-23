@@ -142,6 +142,9 @@ M.onTick(dt=>{fr++;
       if(c.wob>0){c.wob=Math.max(0,c.wob-dt*3.2);anim=true;}
       if(c.pop<1){c.pop=Math.min(1,c.pop+dt*2.5);anim=true;}
       if(c.fall){c.vy-=24*dt;const g=M.groundBelow(c.x,c.y+.1,c.z);c.y+=c.vy*dt;if(c.y<=g){c.y=g;c.fall=false;if(c.vy<-3)sThud(vol(c));c.vy=0;clearLoot(c);if(g<c.hy-30){c.broken=true;const i=M.colliders.indexOf(c.col);if(i>=0)M.colliders.splice(i,1);}}syncCol(c);anim=true;}}
+    // the giant tutorial Mechabot walks with its own 2D navigation (it ignores colliders): it stomps crates flat instead of wading through them
+    if(fr%3===0)for(const e of M.enemies){if(!e.boss||e.dormant||e.dead||e.pos.y>1)continue;
+      for(const c of r.crates){if(c.broken)continue;const dx=c.x-e.pos.x,dz=c.z-e.pos.z,d=Math.hypot(dx,dz);if(d<e.r+c.s*.55&&c.y<e.pos.y+2)smash(c,d>.01?dx/d:0,d>.01?dz/d:1);}}
     if(anim||r.dirty)rebuild(r);
     if(fr%10===0)seeTip(r);}
   if(plActive||planks.some(p=>p.life>0))updatePlanks(dt);});
