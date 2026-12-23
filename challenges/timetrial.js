@@ -9,7 +9,7 @@
 const G=window.MLRE;
 const {THREE,V3,player}=G;
 const RG=G.regions.afterlight,root=RG.root;
-const c=G.registerChallenge({id:'timetrial',name:'Gear Rush',where:'north-east island',region:'afterlight',kind:'side'});
+const c=G.registerChallenge({id:'timetrial',name:'Gear Rush',where:'south-east island',region:'afterlight',kind:'side'});
 const inAL=()=>G.currentRegion==='afterlight';
 
 // ---- tuning (budget from an honest bot run with real keys: see the report) ----

@@ -336,6 +336,7 @@ const css=document.createElement('style');css.textContent=`
 #cbBar.stun .b{border-color:#fff2a0;box-shadow:0 0 22px #ffe060}#cbBar.stun .s{color:#fff27a;animation:cbp .4s infinite alternate}
 @keyframes cbp{to{transform:scale(1.12)}}
 body.touch #cbBar{width:36vw;bottom:calc(16px + env(safe-area-inset-bottom))}
+@media (max-aspect-ratio:1/1){body.touch #cbBar{width:84vw;bottom:calc(272px + env(safe-area-inset-bottom))}}
 #cbTint{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;transition:opacity .2s,background .2s}
 #cbName{position:fixed;left:0;right:0;top:30%;text-align:center;pointer-events:none;z-index:6;opacity:0;transition:opacity .6s;font-weight:900;letter-spacing:6px;font-size:clamp(26px,5.4vw,54px);color:#ffd27a;text-shadow:0 0 18px #a040ff,0 4px 0 #6a3a08}
 #cbName small{display:block;font-size:clamp(12px,1.8vw,18px);letter-spacing:4px;color:#e6ccff;text-shadow:0 2px 4px #000;margin-top:6px}
