@@ -83,12 +83,14 @@ function drawFloorGlow(corrupt){const cv=floorGlowTex.image,g=cv.getContext('2d'
   g.shadowBlur=0;if(corrupt)drawCracks(g,c,c,FK,14,2.2,'#b040ff');floorGlowTex.needsUpdate=true;}
 drawFloorGlow(true);
 // boss dial face (black glass, glowing numerals, purple cracks)
-const dialTex=M.tex(512,512,(g,w,h)=>{const c=w/2;const gr=g.createRadialGradient(c,c*.8,10,c,c,c);gr.addColorStop(0,'#1a1220');gr.addColorStop(1,'#030205');g.fillStyle=gr;g.fillRect(0,0,w,h);
+function drawDial(g,w,h,corrupt=true){const c=w/2;const gr=g.createRadialGradient(c,c*.8,10,c,c,c);gr.addColorStop(0,'#1a1220');gr.addColorStop(1,'#030205');g.fillStyle=gr;g.fillRect(0,0,w,h);
   g.strokeStyle='#ffb050';g.shadowColor='#ffb050';g.shadowBlur=8;for(let i=0;i<60;i++){const a=i/60*TAU,r0=i%5?226:208;g.lineWidth=i%5?2:5;g.beginPath();g.moveTo(c+Math.sin(a)*r0,c-Math.cos(a)*r0);g.lineTo(c+Math.sin(a)*240,c-Math.cos(a)*240);g.stroke();}
   g.lineWidth=2;g.beginPath();g.arc(c,c,200,0,TAU);g.stroke();g.beginPath();g.arc(c,c,120,0,TAU);g.stroke();
   g.fillStyle='#ffc060';g.font='bold 40px Georgia, serif';g.textAlign='center';g.textBaseline='middle';for(let i=0;i<12;i++){const a=i*HOUR;g.save();g.translate(c+Math.sin(a)*172,c-Math.cos(a)*172);g.rotate(a);g.fillText(ROMAN[i],0,0);g.restore();}
-  g.shadowBlur=0;drawCracks(g,c,c,10,9,5,'#c050ff');
-  g.strokeStyle='rgba(255,190,100,.35)';g.lineWidth=1;for(let i=0;i<24;i++){const a=i/24*TAU;g.beginPath();g.moveTo(c+Math.sin(a)*120,c-Math.cos(a)*120);g.lineTo(c+Math.sin(a)*200,c-Math.cos(a)*200);g.stroke();}},false);
+  g.shadowBlur=0;if(corrupt)drawCracks(g,c,c,10,9,5,'#c050ff');
+  g.strokeStyle='rgba(255,190,100,.35)';g.lineWidth=1;for(let i=0;i<24;i++){const a=i/24*TAU;g.beginPath();g.moveTo(c+Math.sin(a)*120,c-Math.cos(a)*120);g.lineTo(c+Math.sin(a)*200,c-Math.cos(a)*200);g.stroke();}}
+const dialTex=M.tex(512,512,(g,w,h)=>drawDial(g,w,h,true),false);
+function cleanDial(){const cv=dialTex.image,g=cv.getContext('2d');drawDial(g,cv.width,cv.height,false);dialTex.needsUpdate=true;}
 const sandTex=M.tex(256,256,(g,w,h)=>{g.fillStyle='#4a2a08';g.fillRect(0,0,w,h);g.strokeStyle='rgba(255,180,70,.55)';g.lineWidth=3;for(let i=0;i<9;i++){g.beginPath();for(let a=0;a<TAU*2.2;a+=.1){const r=8+a*16+i*3;const x=w/2+Math.cos(a+i*.7)*r,y=h/2+Math.sin(a+i*.7)*r;a?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();}},false);
 const portalTex=M.tex(256,256,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h/2,4,w/2,h/2,w/2);gr.addColorStop(0,'#fff6ff');gr.addColorStop(.25,'#b48cff');gr.addColorStop(.7,'#3a1c8a');gr.addColorStop(1,'rgba(20,8,50,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);
   g.strokeStyle='rgba(255,230,255,.55)';g.lineWidth=3;for(let k=0;k<5;k++){g.beginPath();for(let a=0;a<TAU*1.4;a+=.08){const r=6+a*18;const x=w/2+Math.cos(a+k*1.26)*r,y=h/2+Math.sin(a+k*1.26)*r;a?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();}
@@ -106,9 +108,8 @@ function edges(x1,z1,x2,z2,y=0){const t=.09;bx(x1,y-.04,z1-t,x2,y+.05,z1+t,gEdge
 function rockUnder(x,z,r,h,y=-1){const m=mesh(new THREE.ConeGeometry(r,h,7),mRock,false);m.rotation.x=PI;add(m,x,y-h/2,z);return m;}
 // arrival island
 bx(1190,-1.2,20,1210,0,40,mStone,{tile:4,cast:false});edges(1190,20,1210,40);rockUnder(1200,30,12,16,-1.2);
-// path (two small hops) and the ring-entrance landing
-for(const [z1,z2] of [[14.2,20],[8.8,13.2],[4.4,7.8]]){bx(1197,-.8,z1,1203,0,z2,mStone,{tile:3,cast:false});edges(1197,z1,1203,z2);rockUnder(1200,(z1+z2)/2,3.4,6,-.8);}
-bx(1196,-1,-3.2,1204,0,4.4,mStone,{tile:3,cast:false});edges(1196,-3,1204,4.4);
+// the ring-entrance landing (the old path is gone: levels/riftclimb.js builds the Clockwork Climb from the arrival island to here)
+bx(1196,-1,-3.2,1204,0,13,mStone,{tile:3,cast:false});edges(1196,-3,1204,13);rockUnder(1200,6,5,8,-1);
 for(const s of [-1,1]){const x=1200+s*4;bx(x-.12,0,-2.6,x+.12,1.1,4.4,mBrass,{tile:1});}
 // ---- ring floor colliders: thin z-strips of the annulus (finer near the pit edge) ----
 {let z=-19.7;while(z<19.7){const dz=Math.abs(z)>5&&Math.abs(z)<12.5?.5:1.2;const z0=z,z1=Math.min(19.7,z+dz);z=z1;
@@ -171,18 +172,18 @@ let portal;
   portal=new THREE.Mesh(new THREE.PlaneGeometry(6.5,9.2),new THREE.MeshBasicMaterial({map:portalTex,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));add(portal,1200,4.6,z);
   const gl=new THREE.Sprite(glowMat(0x9a70ff,.5));gl.scale.set(12,14,1);add(gl,1200,5,z+.3);}
 let signGroups=[];
-capture(()=>{M.makeSign(1195.5,0,27,0,'THE CLOCKWORK RIFT',['THE CLOCKWORK RIFT — where broken time leaks out of the world.','Something huge is ticking at the end of this path. It controls TIME.','Tip: it is shielded by broken time. Jam its glowing Tick-Cogs to stun it, then throw metal!','The gate behind you leads back to Afterlight.'],'#4a2a10');
+capture(()=>{M.makeSign(1195.5,0,27,0,'THE CLOCKWORK RIFT',['THE CLOCKWORK RIFT — where broken time leaks out of the world.','Something huge is ticking in the great clock ring. It controls TIME.','The bridge is broken, so take the CLOCKWORK CLIMB: it starts on the east side of this island.','Tip: it is shielded by broken time. Jam its glowing Tick-Cogs to stun it, then throw metal!','The gate behind you leads back to Afterlight.'],'#4a2a10');
   M.makeSign(1205.2,0,32.4,PI,'TO AFTERLIGHT',['The gate home. Walk through it to return to Afterlight.','(It won\'t let you leave while a fight is on — finish what you started!)'],'#3a2470');});
 
 // ---- decorations: floating gears, broken giant gears, clock hands, rocks, sand, motes, sky ----
 {const gg=gearGeo(1,12,.25),N=26;const im=new THREE.InstancedMesh(gg,mBronze,N);deco.gears=[];
-  for(let i=0;i<N;i++){let x,z;do{x=CX+rand(-75,75);z=rand(-95,60);}while(Math.abs(x-CX)<26&&z>-48&&z<44);
+  for(let i=0;i<N;i++){let x,z;do{x=CX+rand(-75,75);z=rand(-95,60);}while(x>CX-26&&x<CX+68&&z>-48&&z<44);
     deco.gears.push({p:new V3(x,rand(-12,26),z),s:rand(.8,4),rx:rand(0,PI),ry:rand(0,PI),rz:0,sp:rand(-.6,.6)});}
   im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.frustumCulled=false;root.add(im);deco.gim=im;
-  const big=gearGeo(1,18,.18,3);for(const [x,y,z,s,rx,ry] of [[1182,-3,14,7,.3,1.2],[1222,-2,0,9,-.4,.4],[1176,4,-30,10,.2,1.7],[1226,6,-46,8,.6,-.3],[1200,-6,-58,12,1.3,0]]){const m=mesh(big,mBronze,false);m.scale.set(s,s,s*1.6);m.rotation.set(rx,ry,0);add(m,x,y,z);}
-  const hg=handGeo(1,.12,.04);for(const [x,y,z,s,rz,ry] of [[1188,8,24,9,.8,.4],[1214,10,10,12,-2.2,-.5],[1180,14,-16,14,2.6,1.2],[1222,12,-34,11,-.6,-1]]){const m=mesh(hg,mBrass,false);m.scale.set(s,s,s*4);m.rotation.set(0,ry,rz);add(m,x,y,z);}
+  const big=gearGeo(1,18,.18,3);for(const [x,y,z,s,rx,ry] of [[1182,-3,14,7,.3,1.2],[1236,-7,-34,9,-.4,.4],[1176,4,-30,10,.2,1.7],[1226,6,-46,8,.6,-.3],[1200,-6,-58,12,1.3,0]]){const m=mesh(big,mBronze,false);m.scale.set(s,s,s*1.6);m.rotation.set(rx,ry,0);add(m,x,y,z);}
+  const hg=handGeo(1,.12,.04);for(const [x,y,z,s,rz,ry] of [[1188,8,24,9,.8,.4],[1170,9,8,12,-2.2,-.5],[1180,14,-16,14,2.6,1.2],[1222,12,-34,11,-.6,-1]]){const m=mesh(hg,mBrass,false);m.scale.set(s,s,s*4);m.rotation.set(0,ry,rz);add(m,x,y,z);}
   const rg=new THREE.DodecahedronGeometry(1,0),N2=14,rim=new THREE.InstancedMesh(rg,mRock,N2);
-  for(let i=0;i<N2;i++){let x,z;do{x=CX+rand(-60,60);z=rand(-80,55);}while(Math.abs(x-CX)<24&&z>-46&&z<44);const s=rand(1.5,5);_e.set(rand(0,3),rand(0,3),rand(0,3));_q.setFromEuler(_e);_m4.compose(_a.set(x,rand(-15,18),z),_q,_s.set(s,s*.7,s));rim.setMatrixAt(i,_m4);}rim.frustumCulled=false;root.add(rim);
+  for(let i=0;i<N2;i++){let x,z;do{x=CX+rand(-60,60);z=rand(-80,55);}while(x>CX-24&&x<CX+68&&z>-46&&z<44);const s=rand(1.5,5);_e.set(rand(0,3),rand(0,3),rand(0,3));_q.setFromEuler(_e);_m4.compose(_a.set(x,rand(-15,18),z),_q,_s.set(s,s*.7,s));rim.setMatrixAt(i,_m4);}rim.frustumCulled=false;root.add(rim);
   // frozen falling sand: streams of grains hanging in the air
   const pos=[];deco.sand=[];for(const [x,z,top,len] of [[1188,24,9,14],[1213,17,11,16],[1184,-8,13,18],[1217,-12,12,15],[1190,-44,14,20],[1213,-40,10,16],[1206.5,17,6.6,8],[1193.5,11,6.6,8],[1179,6,16,20]]){for(let i=0;i<46;i++){const y=top-Math.random()*len;pos.push(x+rand(-.25,.25),y,z+rand(-.25,.25));}deco.sand.push([top,top-len-6]);}
   const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
@@ -279,6 +280,7 @@ const B={};
   P(new THREE.BoxGeometry(1.5,1.0,.06),new THREE.MeshStandardMaterial({color:0x050307,roughness:.3}),0,0,1.18,head);
   B.eyes=[];for(const s of [-1,1]){const e=P(new THREE.BoxGeometry(.34,.4,.06),eyeM,s*.36,.06,1.22,head,false);e.rotation.z=s*.32;B.eyes.push(e);}
   B.mouth=P(new THREE.BoxGeometry(.7,.07,.05),eyeM,0,-.3,1.22,head,false);
+  B.smile=P(new THREE.TorusGeometry(.34,.05,6,16,PI),eyeM,0,-.12,1.22,head,false);B.smile.rotation.z=PI;B.smile.visible=false;
   P(new THREE.CylinderGeometry(.62,.62,.34,6),BM.dark,0,.86,0,head);const hc=P(new THREE.BoxGeometry(.9,.07,.07),gCrack,.15,.55,.97,head,false);hc.rotation.z=.6;B.cracks.push(hc);
   // arms ending in clock-hand blades
   B.arms=[];const bladeG=handGeo(5,.6,.22);
@@ -340,6 +342,11 @@ body.touch #cbBar{width:36vw;bottom:calc(16px + env(safe-area-inset-bottom))}
 #cbTint{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;transition:opacity .2s,background .2s}
 #cbName{position:fixed;left:0;right:0;top:30%;text-align:center;pointer-events:none;z-index:6;opacity:0;transition:opacity .6s;font-weight:900;letter-spacing:6px;font-size:clamp(26px,5.4vw,54px);color:#ffd27a;text-shadow:0 0 18px #a040ff,0 4px 0 #6a3a08}
 #cbName small{display:block;font-size:clamp(12px,1.8vw,18px);letter-spacing:4px;color:#e6ccff;text-shadow:0 2px 4px #000;margin-top:6px}
+body.cbRsOn #toasts{visibility:hidden}
+#cbRs{position:fixed;left:0;right:0;top:24%;text-align:center;pointer-events:none;z-index:7;opacity:0;transition:opacity .35s;font-weight:900;color:#ffd27a;text-shadow:0 0 18px #a040ff,0 4px 0 #6a3a08}
+#cbRs .h{font-size:clamp(26px,5.6vw,58px);letter-spacing:5px}#cbRs .m{font-size:clamp(13px,2vw,20px);letter-spacing:2px;color:#f2e2ff;text-shadow:0 2px 4px #000;margin-top:6px}
+#cbRs .c{font-size:clamp(46px,10vw,110px);color:#fff4c0;margin-top:8px;text-shadow:0 0 26px #ffb040,0 5px 0 #6a3a08}#cbRs .c.go{color:#8dffb0;text-shadow:0 0 26px #30ff90,0 5px 0 #0a5a2a}
+#cbRs .c.pop{animation:cbpop .5s ease-out}@keyframes cbpop{from{transform:scale(1.8);opacity:.2}to{transform:scale(1);opacity:1}}
 #cbWin{z-index:12}#cbWin .btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:14px}#cbWin button.alt{background:#c9a6ff;box-shadow:0 5px 0 #5a3a9a}
 `;document.head.appendChild(css);
 const el=(tag,id,cls,html)=>{const d=document.createElement(tag);if(id)d.id=id;if(cls)d.className=cls;if(html)d.innerHTML=html;document.body.appendChild(d);return d;};
@@ -347,9 +354,13 @@ const barEl=el('div','cbBar','','<div class="n">CORRUPTED CLOCKBOLT</div><div cl
 barEl.style.display='none';const barF=barEl.querySelector('.f'),barT=barEl.querySelector('.t'),barS=barEl.querySelector('.s');
 const tintEl=el('div','cbTint');
 const nameEl=el('div','cbName','','CORRUPTED CLOCKBOLT<small>KEEPER OF BROKEN TIME</small>');
-const winEl=el('div','cbWin','overlay hidden','<div class="card"><div class="logo">LEVEL 2<span>COMPLETE!</span></div><p class="tag" id="cbWinTxt"></p><div class="btns"><button class="big" id="cbHome">RETURN TO AFTERLIGHT ▸</button><button class="big alt" id="cbStay">STAY &amp; EXPLORE</button></div></div>');
+const rsEl=el('div','cbRs','','<div class="h">ROUND RESTART</div><div class="m"></div><div class="c"></div>');const rsM=rsEl.querySelector('.m'),rsC=rsEl.querySelector('.c');
+// the restart card owns the middle of the screen: hide the toasts (reboot / restart chatter) under it while it counts down
+const rsShow=on=>{rsEl.style.opacity=on;document.body.classList.toggle('cbRsOn',!!on);};
+const winEl=el('div','cbWin','overlay hidden','<div class="card"><div class="logo">LEVEL 2<span>COMPLETE!</span></div><p class="tag" id="cbWinTxt"></p><div class="btns"><button class="big" id="cbHome">RETURN TO AFTERLIGHT ▸</button><button class="big alt" id="cbStay">STAY &amp; EXPLORE</button></div><button class="link" id="cbReplay">▶ Watch Clockbolt&rsquo;s thank-you again</button></div>');
 function resumeGame(){const r=document.getElementById('resume');if(r&&r.onclick)r.onclick();}
 document.getElementById('cbHome').onclick=()=>{winEl.classList.add('hidden');resumeGame();goHome();};
+document.getElementById('cbReplay').onclick=()=>{winEl.classList.add('hidden');resumeGame();replayCine(true);};
 document.getElementById('cbStay').onclick=()=>{winEl.classList.add('hidden');resumeGame();toast('Walk back through the gate when you want to return to Afterlight.','');};
 let tintKey='';function setTint(k){if(k===tintKey)return;tintKey=k;const c={slow:'radial-gradient(ellipse at center,rgba(255,190,80,.14) 35%,rgba(255,140,30,.6))',freeze:'radial-gradient(ellipse at center,rgba(160,230,255,.25) 30%,rgba(120,200,255,.6))',rewind:'radial-gradient(ellipse at center,rgba(190,110,255,.18) 30%,rgba(150,60,255,.55))',flash:'rgba(255,255,255,.75)',win:'radial-gradient(ellipse at center,rgba(255,220,140,.25) 30%,rgba(255,190,80,.5))'}[k];
   if(c){tintEl.style.background=c;tintEl.style.opacity=1;}else tintEl.style.opacity=0;}
@@ -364,14 +375,28 @@ const PH=[null,
   {turn:1.9,cd:[3.0,3.8],chime:26,zones:1,slowT:5.5,slowMul:.35,orbs:2,orbSp:8,rev:3.8,tele:1.5,cogs:3,stun:7.5,frzC:2.6,frzT:1.8,powers:['slow','orb','sweep','freeze']},
   {turn:2.4,cd:[2.4,3.1],chime:22,zones:2,slowT:6,slowMul:.33,orbs:3,orbSp:9,rev:3.5,tele:1.4,cogs:3,stun:7,frzC:2.2,frzT:2.0,powers:['slow','orb','sweep','freeze','sweep']}];
 const F={st:'dormant',hp:30,max:30,ph:1,t:0,cd:0,chime:0,hour:11,last:'',act:null,zones:[],stunT:0,stunMax:1,grace:0,yaw:0,gl:2,glT:0,flash:0,hits:0,deaths:0,time:0,wasDead:false,
-  frz:null,rw:null,hist:[],histT:0,prevPunch:-1,armed:false,deflT:0,chimeWarn:0,cogHint:0,winT:-1,winShown:false,doorK:0,slump:1,rise:0,frzGlow:0,orbGlow:0};
+  frz:null,rw:null,hist:[],histT:0,prevPunch:-1,armed:false,deflT:0,chimeWarn:0,cogHint:0,winT:-1,winShown:false,doorK:0,slump:1,rise:0,frzGlow:0,orbGlow:0,
+  roundT:0,rsT:-1,rsN:-1,calmK:0,calm:false,pose:{rise:1,bow:0,wave:0,joy:0,talk:0,look:0}};
 const P=()=>PH[F.ph];
-const fightOn=()=>F.st==='intro'||F.st==='fight'||F.st==='stunned';
+const fightOn=()=>F.st==='intro'||F.st==='fight'||F.st==='stunned'||F.st==='restart';
 const bossSays=['CLANG! It\'s shielded by broken time — jam the glowing Tick-Cogs on the ring wall first!','Nope — no damage. Punch the glowing Tick-Cogs to stun it!'];
 
-function resetFight(){cancelAll();F.st='dormant';F.hp=F.max;F.ph=1;F.t=0;F.cd=0;F.chime=0;F.hour=11;F.stunT=0;F.grace=0;F.hits=0;F.deaths=0;F.time=0;F.rise=0;F.slump=1;F.doorK=0;
-  for(const c of cogs)setCog(c,false,false);setBarrier(false);barEl.style.display='none';nameEl.style.opacity=0;}
-function startFight(){F.st='intro';F.t=0;F.time=0;setBarrier(true);player.checkpoint.copy(LAND);barEl.style.display='';updBar(true);nameEl.style.opacity=1;
+// wipe every trace of a round: boss back to full HP / phase 1, no hazards, no time effects, props back on their spots
+function wipeRound(){cancelAll();F.hp=F.max;F.ph=1;F.t=0;F.cd=0;F.chime=0;F.hour=11;F.stunT=0;F.grace=0;F.hits=0;F.roundT=0;F.last='';F.raise=0;F.flash=0;F.flashT=0;F.chimeWarn=0;
+  F.rw=null;F.hist=[];F.histT=0;F.slowTold=false;F.prevPunch=-1;F.gl=2;F.glT=0;B.body.position.set(0,0,0);for(const g of ghosts)g.visible=false;for(const b of blades)b.dodged=false;
+  for(const c of cogs)setCog(c,false,false);player.speedMul=1;setTint('');respawnPool();}
+function respawnPool(){propRw.length=0;pool.forEach((p,i)=>{if(p===tk.obj&&tk.state!=='idle')return;p.cb.rw=null;placeProp(p,SPOTS[i%SPOTS.length]);});}
+function resetFight(){wipeRound();F.st='dormant';F.deaths=0;F.time=0;F.rise=0;F.slump=1;F.doorK=0;F.rsT=-1;
+  setBarrier(false);barEl.style.display='none';nameEl.style.opacity=0;rsShow(0);}
+// Boltley went down mid-fight: the whole round restarts (called on the frame he dies)
+function roundLost(){F.deaths++;wipeRound();F.st='restart';F.rsT=-1;F.rsN=-1;F.rise=1;nameEl.style.opacity=0;rsShow(0);updBar(true);}
+// ...and on the frame he reboots: back at the ring entrance, facing the boss, then a short countdown
+function roundRestart(){player.pos.copy(LAND);player.vel.set(0,0,0);player.facing=PI;player.hp=player.maxHp;player.inv=Math.max(player.inv,1);if(window.__game)window.__game.camYaw=0;
+  F.rsT=0;F.rsN=-1;rsM.textContent=`Clockbolt has reset! Try again — try #${F.deaths+1}`;rsShow(1);tone(520,.3,'sine',.07,780);}
+function updRestart(dt){if(F.rsT<0)return;F.rsT+=dt;const n=3-Math.floor(F.rsT/.9);
+  if(n!==F.rsN){F.rsN=n;rsC.textContent=n>0?n:'GO!';rsC.classList.toggle('go',n<=0);rsC.classList.remove('pop');void rsC.offsetWidth;rsC.classList.add('pop');n>0?tone(660,.12,'square',.06):[523,659,784].forEach((f,i)=>tone(f,.35,'triangle',.07,null,i*.07));}
+  if(F.rsT>=3.4){F.rsT=-1;rsShow(0);F.st='fight';F.t=0;F.cd=2.4;F.grace=1.6;F.chime=0;lightCogs();updBar(true);toast('Jam the glowing Tick-Cogs to stun it!','gold');}}
+function startFight(){F.st='intro';F.t=0;F.time=0;F.roundT=0;setBarrier(true);player.checkpoint.copy(LAND);barEl.style.display='';updBar(true);nameEl.style.opacity=1;
   M.shake=Math.max(M.shake,.6);sfx.slam(1);tone(55,2.2,'sawtooth',.14,40);tone(110,1.6,'square',.05,220,.4);[392,311,262].forEach((f,i)=>tone(f,.7,'sine',.09,null,.6+i*.35));
   toast('CORRUPTED CLOCKBOLT has awoken!','gold');}
 function setCog(c,lit,jam){c.lit=lit;c.jam=jam;c.m.emissive.setHex(jam?0xffb030:lit?0xa030ff:0);c.m.emissiveIntensity=jam?1.2:lit?1.8:0;c.m.color.setHex(jam?0xd9a848:lit?0xc890ff:0x8a6a9a);
@@ -441,10 +466,11 @@ function updateFight(dt){
   if(!fightOn())return;
   F.t+=dt;F.time+=dt;F.deflT-=dt;F.cogHint-=dt;
   player.checkpoint.copy(LAND);
-  // player death / respawn: the fight pauses, the boss keeps its damage
-  if(player.dead&&!F.wasDead){F.deaths++;cancelAll();F.rw=null;F.hist=[];}
-  if(!player.dead&&F.wasDead){F.grace=3;F.cd=Math.max(F.cd,3);F.chime=Math.min(F.chime,P().chime-6);toast('Back in the ring! Clockbolt kept every bit of damage you did — keep going!','good');}
-  F.wasDead=player.dead;
+  // player death / reboot: the ROUND RESTARTS (full HP, phase 1, all hazards gone), then a short countdown
+  if(player.dead&&!F.wasDead)roundLost();
+  if(!player.dead&&F.wasDead)roundRestart();
+  F.wasDead=player.dead;F.roundT+=dt;
+  if(F.st==='restart'){updRestart(dt);updBar();return;}
   if(F.st==='intro'){F.rise=ease(Math.min(1,F.t/2.6));F.slump=1-F.rise;if(F.t>1&&F.t<1.1)M.shake=Math.max(M.shake,.4);
     if(F.t>3.4){F.st='fight';F.t=0;F.cd=2.5;F.chime=0;nameEl.style.opacity=0;lightCogs();toast('It\'s shielded by broken time! PUNCH the glowing Tick-Cogs on the ring wall to jam it.','gold');}
     return;}
@@ -530,34 +556,48 @@ function updateFx(dt){
 // ---- boss bar ----
 let barW=-1,barSt='';
 function updBar(force){if(!fightOn()&&F.st!=='dying')return;const w=Math.round(100*F.hp/F.max);if(w!==barW||force){barW=w;barF.style.width=w+'%';}
-  const st=F.st==='stunned'?'STUNNED — THROW METAL NOW!':F.st==='intro'?'IT AWAKENS…':F.st==='dying'?'BREAKING APART!':`PHASE ${F.ph}/3 · PROTECTED — JAM THE TICK-COGS (${cogsDone()}/${cogsDone()+cogsLeft()})`;
+  const st=F.st==='stunned'?'STUNNED — THROW METAL NOW!':F.st==='intro'?'IT AWAKENS…':F.st==='restart'?'ROUND RESTART — GET READY!':F.st==='dying'?'BREAKING APART!':`PHASE ${F.ph}/3 · PROTECTED — JAM THE TICK-COGS (${cogsDone()}/${cogsDone()+cogsLeft()})`;
   if(st!==barSt){barSt=st;barS.textContent=st;barEl.classList.toggle('stun',F.st==='stunned');}
   barT.style.width=F.st==='stunned'?(100*Math.max(0,F.stunT)/F.stunMax).toFixed(1)+'%':'0';}
 
 // ================= DEFEAT / VICTORY =================
-function startDying(){cancelAll();F.st='dying';F.t=0;F.dieFx=0;toast('IT\'S BREAKING APART!','gold');tone(220,2.4,'sawtooth',.12,40);updBar(true);}
+function startDying(){cancelAll();F.st='dying';F.t=0;F.dieFx=0;F.shattered=false;toast('IT\'S BREAKING APART!','gold');tone(220,2.4,'sawtooth',.12,40);updBar(true);}
 function updateDying(dt){F.t+=dt;F.dieFx-=dt;
   if(F.t<2.8){M.shake=Math.max(M.shake,.25+F.t*.12);F.gl=0;if(F.dieFx<=0){F.dieFx=.12;B.g.updateMatrixWorld(true);_a.set(CX+rand(-4,4),rand(2,16),CZ+rand(-4,4));sparks(_a,14,Math.random()<.5?0xc070ff:0xffc060,7);if(Math.random()<.4)puff(_a,3,0x806070,1);noise(.15,.2,800);}
     for(const c of B.cracks)c.scale.set(1+F.t*.8,1+F.t,1);F.slump=Math.min(1,F.t/2)*.6;F.doorK=Math.min(1,F.t);return;}
-  if(!F.shattered){F.shattered=true;shatter();}
-  if(F.t>2.8&&F.t<5.2)calmBlend(Math.min(1,(F.t-2.8)/2.2));
-  if(F.t>5.6&&!F.winShown){F.winShown=true;victory();}}
-function shatter(){B.g.visible=false;const i=M.colliders.indexOf(bossCol);if(i>=0)M.colliders.splice(i,1);
-  _a.set(CX,6,CZ);M.shake=1.2;sfx.boom();sfx.slam(1);[784,988,1175,1568].forEach((f,i)=>tone(f,.9,'triangle',.07,null,.15+i*.12));noise(1.5,.5,2500,'highpass');
-  for(let k=0;k<3;k++)shockwave(_a.set(CX,.2+k*3,CZ),12+k*5,k%2?0xffd070:0xc070ff);sparks(_a.set(CX,7,CZ),60,0xffd060,14);puff(_a,20,0xb09070,2.5);
-  spawnDebris(_a.set(CX,7,CZ),18,[BM.brass,BM.bronze,glassShardM]);
-  for(let i=0;i<34;i++){const gear=i%4===0;const m=mesh(gear?smallGear:shardGeo,gear?BM.brass:i%3?glassShardM:BM.bronze,false);const s=rand(.5,1.4);m.scale.setScalar(s);
-    m.position.set(CX+rand(-3,3),rand(3,15),CZ+rand(-1.5,1.5));root.add(m);const a=rand(0,TAU),sp=rand(4,13);flying.push({m,vel:new V3(Math.sin(a)*sp,rand(3,12),Math.cos(a)*sp),spin:new V3(rand(-8,8),rand(-8,8),rand(-8,8)),life:rand(4,6.5),s});}
+  if(!F.shattered){F.shattered=true;purify();}
+  // the corruption is gone and Clockbolt sags; then its thank-you cutscene (or straight to the card if that can't play)
+  if(F.t>3.7&&!F.winShown&&!player.dead&&!M.regionLock&&!M.dialog){F.winShown=true;if(M.clockboltCine)playCine();else{F.st='dead';victory();}}}
+// the corruption shatters off Clockbolt (the clock itself survives, calm and golden)
+const purpleM=new THREE.MeshBasicMaterial({color:0xb040ff});
+function purify(){F.calm=true;F.poseS=null;F.pose.rise=0;setCalmLook();for(const c of cogs)setCog(c,false,false);for(const c of B.cracks)c.scale.set(1,1,1);B.body.position.set(0,0,0);setBarrier(false);barEl.style.display='none';
+  _a.set(CX,9,CZ);M.shake=1.2;sfx.boom();sfx.slam(1);[784,988,1175,1568].forEach((f,i)=>tone(f,.9,'triangle',.07,null,.15+i*.12));noise(1.5,.5,2500,'highpass');
+  for(let k=0;k<3;k++)shockwave(_a.set(CX,.2+k*3,CZ),12+k*5,k%2?0xffd070:0xc070ff);sparks(_a.set(CX,10,CZ),60,0xc070ff,14);sparks(_a,40,0xffd060,10);puff(_a,16,0xb090c0,2.5);
+  spawnDebris(_a.set(CX,9,CZ),12,[glassShardM,purpleM]);
+  for(let i=0;i<30;i++){const m=mesh(shardGeo,i%3?purpleM:glassShardM,false);const s=rand(.4,1.1);m.scale.setScalar(s);
+    m.position.set(CX+rand(-3,3),rand(4,17),CZ+rand(-2,2));root.add(m);const a=rand(0,TAU),sp=rand(4,12);flying.push({m,vel:new V3(Math.sin(a)*sp,rand(3,11),Math.cos(a)*sp),spin:new V3(rand(-8,8),rand(-8,8),rand(-8,8)),life:rand(3,5),s});}
   // loot rains onto the ring
   capture(()=>{for(let i=0;i<3;i++){const a=PI+(i-1)*.35;M.addPickup('chip',ringX(a,15.5),.3,ringZ(a,15.5),new V3(0,6,0));}
     for(let i=0;i<16;i++){const a=PI+rand(-1.2,1.2),r=rand(12.5,18.5);M.addPickup(i%2?'nut':'bolt',ringX(a,r),.3,ringZ(a,r),new V3(rand(-1,1),rand(4,8),rand(-1,1)));}});
-  M.setFlag('clockboltDefeated',true);ch.complete('Time flows again!');F.sandFall=true;trophy.visible=true;trophy.scale.setScalar(.01);addPlaque();}
+  M.setFlag('clockboltDefeated',true);ch.complete('Time flows again!');F.sandFall=true;addPlaque();addTalkSpot();}
+function setCalmLook(){eyeM.color.setHex(0xd8f8ff);eyeM.emissive.setHex(0x3fe0ff);corruptM.color.setHex(0xffe6a0);corruptM.emissive.setHex(0xffb030);
+  for(const c of B.cracks)c.visible=false;for(const s of B.shards)s.visible=false;B.dizzy.forEach(d=>d.material.opacity=0);B.halo.material.color.setHex(0xffd070);
+  B.eyes.forEach((e,i)=>{e.rotation.z=(i?-1:1)*.1;e.scale.y=1;});faceM.emissive.setRGB(1,1,1);for(const m of [BM.bronze,BM.dark,BM.brass,BM.side])m.emissiveIntensity=0;cleanDial();}
 function updateFlying(dt){for(let i=flying.length-1;i>=0;i--){const f=flying[i];f.life-=dt;f.vel.y-=24*dt;f.m.position.addScaledVector(f.vel,dt);f.m.rotation.x+=f.spin.x*dt;f.m.rotation.y+=f.spin.y*dt;
   const r=rad(f.m.position.x,f.m.position.z);const fl=r<6.2?0:r<R_PIT?-7.9:r<19.5?0:-40;if(f.m.position.y<fl+.1){f.m.position.y=fl+.1;f.vel.y*=-.35;f.vel.x*=.6;f.vel.z*=.6;f.spin.multiplyScalar(.6);}
   if(f.life<.6)f.m.scale.setScalar(f.s*Math.max(.01,f.life/.6));if(f.life<=0){root.remove(f.m);flying.splice(i,1);}}}
-function victory(){const m=Math.floor(F.time/60),s=Math.floor(F.time%60);
-  document.getElementById('cbWinTxt').innerHTML=`<b>Corrupted Clockbolt</b> is scrapped and time flows again in the Clockwork Rift!<br>Fight time: <b>${m}m ${s<10?'0':''}${s}s</b> &nbsp;·&nbsp; Throws landed: <b>${F.hits}</b> &nbsp;·&nbsp; Reboots: <b>${F.deaths}</b><br>Grab the golden chips on the ring, then head home through the gate.`;
-  winEl.classList.remove('hidden');sfx.win();if(document.pointerLockElement)document.exitPointerLock();barEl.style.display='none';setBarrier(false);F.st='dead';}
+// the victory cutscene lives in levels/clockbolt-victory.js (window.MLRE.clockboltCine)
+function playCine(){F.st='cine';barEl.style.display='none';nameEl.style.opacity=0;M.clockboltCine.play({onDone:()=>{F.st='dead';victory();}});}
+function replayCine(toCard){if(!M.clockboltCine||M.clockboltCine.active||M.currentRegion!=='clockrealm')return;M.clockboltCine.play({replay:true,onDone:()=>{if(toCard&&F.winTxt)showWin();}});}
+function victory(){const t=F.roundT||F.time,m=Math.floor(t/60),s=Math.floor(t%60);
+  F.winTxt=`<b>Clockbolt</b> is un-corrupted and time flows again in the Clockwork Rift!<br>Winning round: <b>${m}m ${s<10?'0':''}${s}s</b> &nbsp;·&nbsp; Throws landed: <b>${F.hits}</b> &nbsp;·&nbsp; Tries: <b>${F.deaths+1}</b>${F.deaths?` <small>(${F.deaths} reboot${F.deaths>1?'s':''})</small>`:' <small>(first try!)</small>'}<br>Grab the golden chips on the ring, then head home through the gate.`;
+  showWin();sfx.win();barEl.style.display='none';setBarrier(false);F.st='dead';}
+function showWin(){document.getElementById('cbWinTxt').innerHTML=F.winTxt;document.getElementById('cbReplay').style.display=M.clockboltCine?'':'none';winEl.classList.remove('hidden');if(document.pointerLockElement)document.exitPointerLock();}
+// after the win: stand at the pit edge in front of Clockbolt to talk to him (and rewatch his thank-you)
+let talkAdded=false;const TALK=new V3(CX,0,CZ+11.9);
+function addTalkSpot(){if(talkAdded)return;talkAdded=true;
+  M.interactables.push({kind:'npc',name:'Clockbolt',pos:TALK.clone(),lines:()=>['TICK-TOCK! Hello again, Boltley! I\'m keeping PERFECT time now. Well… nearly perfect.','Shall I give my thank-you speech again? Ahem! *clears gears*'],onEnd:()=>replayCine(false)});
+  const mk=new THREE.Mesh(markGeo,addMat(0xffd070,.5));mk.position.set(TALK.x,.03,TALK.z);root.add(mk);}
 let plaqueAdded=false;
 function addPlaque(){if(plaqueAdded)return;plaqueAdded=true;capture(()=>M.makeSign(1202.6,0,1.6,0,'CLOCKBOLT\'S REST',['Here the Corrupted Clockbolt was un-corrupted by a very small, very brave bolt.','Time in the Rift runs properly again: sand falls, gears turn, and clocks tell the truth.','Walk back through the gate to return to Afterlight.'],'#5a3a10'));}
 
@@ -572,7 +612,7 @@ function calmBlend(k){if(M.currentRegion==='clockrealm'){if(scene.fog)lc(ENV0.fo
   lc(ENV0.arena,ENV1.arena,k,arenaLight.color);lc(ENV0.core,ENV1.core,k,coreLight.color);deco.skyClock.material.opacity=lerp(.16,.24,k);
   if(k>=1&&!F.glowCalm){F.glowCalm=true;drawFloorGlow(false);}}
 const envOf=E=>({background:new THREE.Color(E.fog),fog:{color:E.fog,near:35,far:175},hemi:{sky:E.hs,ground:E.hg,intensity:E.hi},sun:{color:E.su,intensity:E.si,offset:new V3(30,55,10)},exposure:E.ex});
-function applyCalm(){B.g.visible=false;const i=M.colliders.indexOf(bossCol);if(i>=0)M.colliders.splice(i,1);trophy.visible=true;trophy.scale.setScalar(1);F.sandFall=true;F.st='dead';addPlaque();
+function applyCalm(){B.g.visible=true;if(M.colliders.indexOf(bossCol)<0)M.colliders.push(bossCol);trophy.visible=false;F.sandFall=true;F.st='dead';F.calm=true;F.shattered=true;F.calmK=1;setCalmLook();addPlaque();addTalkSpot();
   for(const c of cogs)setCog(c,false,false);setBarrier(false);calmBlend(1);REG.env=envOf(ENV1);}
 
 // ================= GATE BACK TO AFTERLIGHT =================
@@ -582,10 +622,10 @@ function updateGate(){const p=player.pos;const inGate=Math.abs(p.x-1200)<3.2&&p.
   if(inGate&&F.armed&&!player.dead){F.armed=false;if(fightOn()||F.st==='dying')toast('The gate won\'t open while Clockbolt is fighting!','warn');else{sfx.bleep();tone(660,.5,'sine',.07,1320);goHome();}}}
 
 // ================= BOSS ANIMATION =================
-function animBoss(dt){if(!B.g.visible)return;const T=M.time;const pa=ang(player.pos.x,player.pos.z);const ph=P();
+function animBoss(dt){if(!B.g.visible)return;if(F.calm){animCalm(dt);return;}const T=M.time;const pa=ang(player.pos.x,player.pos.z);const ph=P();
   const alive=F.st!=='dormant';
   // turn to face Boltley (or the sweeping blade)
-  if(F.st==='fight'||F.st==='intro'){let want=PI-pa;if(F.act&&F.act.type==='sweep')want=PI-blades[0].a;const d=wrap(want-F.yaw);const mx=(F.act&&F.act.type==='sweep'?6:ph.turn)*dt;F.yaw+=clamp(d,-mx,mx);}
+  if(F.st==='fight'||F.st==='intro'||F.st==='restart'){let want=PI-pa;if(F.act&&F.act.type==='sweep')want=PI-blades[0].a;const d=wrap(want-F.yaw);const mx=(F.act&&F.act.type==='sweep'?6:ph.turn)*dt;F.yaw+=clamp(d,-mx,mx);}
   else if(F.st==='dormant')F.yaw=lerp(F.yaw,0,.02);
   B.g.rotation.y=F.yaw;
   // face doors open while stunned
@@ -622,6 +662,29 @@ function animBoss(dt){if(!B.g.visible)return;const T=M.time;const pa=ang(player.
   if(F.glT>0){F.glT-=dt;B.body.position.set(rand(-.25,.25),rand(-.1,.1),rand(-.2,.2));gCrack.color.setHex(Math.random()<.5?0xffffff:0x40ffff);eyeM.emissive.setHex(0x40ffff);B.eyes[0].scale.y=rand(.3,1.4);if(F.glT<=0){B.body.position.set(0,0,0);gCrack.color.setHex(ENV0.crack);eyeM.emissive.setHex(0xff2a9a);B.eyes[0].scale.y=1;}}
   if(F.st==='dying'&&Math.random()<.3){B.body.position.set(rand(-.3,.3),0,rand(-.3,.3));}}
 
+// calm (un-corrupted) Clockbolt: gentle idle, or the poses the victory cutscene asks for through F.pose
+function animCalm(dt){const T=M.time,ps=F.pose;const cine=M.clockboltCine&&M.clockboltCine.active;
+  if(!cine){ps.rise=1;ps.bow=0;ps.wave=0;ps.joy=0;ps.talk=0;}
+  const S=F.poseS||(F.poseS={rise:1,bow:0,wave:0,joy:0});const k=1-Math.exp(-2.6*dt);for(const n of ['rise','bow','wave','joy'])S[n]=lerp(S[n],ps[n],k);
+  const want=PI-ang(player.pos.x,player.pos.z);F.yaw+=clamp(wrap(want-F.yaw),-.9*dt,.9*dt);B.g.rotation.y=F.yaw;
+  F.doorK=lerp(F.doorK,0,1-Math.exp(-4*dt));B.doors[0].rotation.y=-1.9*F.doorK;B.doors[1].rotation.y=1.9*F.doorK;
+  B.minH.rotation.z=-T*.4;B.hourH.rotation.z=-T*.4/12-1.1;
+  B.wg[0].rotation.z+=dt*.5;B.wg[1].rotation.z-=dt*.7;B.collar.rotation.y+=dt*.3;B.baseGear.rotation.y-=dt*.15;
+  B.pend.rotation.z=Math.sin(T*2.4)*.32;B.core.scale.setScalar(1+Math.sin(T*2.4)*.06);coreM.emissiveIntensity=2;
+  const up=S.rise,br=Math.sin(T*1.5)*.05*up;
+  B.torso.position.y=11.2-2.6*(1-up)+br;B.torso.rotation.x=(1-up)*.55+S.bow*.42;B.torso.rotation.z=Math.sin(T*3.2)*.03*S.joy;
+  B.head.rotation.x=(1-up)*.4+S.bow*.32+(ps.talk?Math.sin(T*6.5)*.05:0)-S.joy*.15;B.head.rotation.z=Math.sin(T*.9)*.06*up+Math.sin(T*6)*.1*S.joy;
+  const ka=1-Math.exp(-7*dt);
+  for(const ar of B.arms){let sx=-.12-(1-up)*.1,sz=ar.s*.28,ex=-.45;
+    if(S.bow>.01){sx=lerp(sx,ar.s>0?-.45:.25,S.bow);ex=lerp(ex,ar.s>0?-1.5:-.3,S.bow);sz=lerp(sz,ar.s>0?-.6:ar.s*.2,S.bow);}   // one hand on the chest, a polite bow
+    if(ar.s>0&&S.wave>.01){sx=lerp(sx,-2.75,S.wave);sz=lerp(sz,ar.s*.85,S.wave);ex=lerp(ex,-.55+Math.sin(T*7)*.55,S.wave);}
+    if(S.joy>.01){sx=lerp(sx,-2.85+Math.sin(T*8+ar.s*1.6)*.18,S.joy);sz=lerp(sz,ar.s*.75,S.joy);ex=lerp(ex,-.35,S.joy);}
+    ar.sh.rotation.x=lerp(ar.sh.rotation.x,sx,ka);ar.sh.rotation.z=lerp(ar.sh.rotation.z,sz,ka);ar.el.rotation.x=lerp(ar.el.rotation.x,ex,ka);}
+  const blink=(T%3.7)<.12;B.eyes.forEach(e=>e.scale.y=blink?.12:1);eyeM.emissiveIntensity=2.4*(.35+.65*up);
+  const talk=ps.talk>0;B.mouth.visible=talk;B.smile.visible=!talk&&up>.5;if(talk)B.mouth.scale.set(1,1+Math.abs(Math.sin(T*15))*5,1);
+  faceM.emissiveIntensity=.9;B.heart.rotation.y+=dt*1.5;B.heart.scale.setScalar(1+Math.sin(T*3)*.06);corruptM.emissiveIntensity=2.2;
+  B.halo.material.opacity=(.28+.08*Math.sin(T*2))*(.4+.6*up);coreLight.intensity=50;coreLight.color.setHex(0xffd070);}
+
 // ================= DECOR ANIMATION =================
 function animDecor(dt){const T=M.time;const calm=F.st==='dead';
   deco.sky.position.copy(M.camera.position);
@@ -644,9 +707,10 @@ function updatePit(){const p=player.pos;if(player.dead||p.y>-1.2)return;const r=
 Object.assign(REG,{
   env:envOf(defeated()?ENV1:ENV0),
   objective(){
-    if(F.st==='dead'||defeated())return'<b>LEVEL 2 COMPLETE!</b><br>Corrupted Clockbolt is scrapped and time flows again.<br>Walk back through the <b>gate</b> to return to <b>Afterlight</b>.';
+    if(F.st==='dead'||defeated())return'<b>LEVEL 2 COMPLETE!</b><br>Clockbolt is un-corrupted and time flows again.<br>Walk back through the <b>gate</b> to return to <b>Afterlight</b>.';
     if(F.st==='dormant')return'<b>LEVEL 2 — THE CLOCKWORK RIFT</b><br>Follow the path to the great <b>clock ring</b>. Something huge is ticking there…';
     if(F.st==='intro')return'<b>BOSS:</b> Corrupted Clockbolt is waking up!';
+    if(F.st==='restart')return`<b>ROUND RESTART!</b> Clockbolt is back to full power — get ready!<br><small>Try #${F.deaths+1}</small>`;
     if(F.st==='dying')return'<b>BOSS:</b> Clockbolt is breaking apart!';
     if(F.st==='stunned')return`<b>STUNNED!</b> Lift metal and THROW it at <b>Clockbolt</b> NOW! <b>${Math.ceil(F.stunT)}s</b><br><small>Hold to charge for bigger hits.</small>`;
     return`<b>BOSS:</b> Corrupted Clockbolt — phase <b>${F.ph}</b>/3<br>It's protected by broken time. Jam the glowing <b>Tick-Cogs</b> on the ring wall (punch or throw): <b>${cogsDone()}</b> / ${cogsDone()+cogsLeft()}<br><small>Orange sweep: JUMP · Blue sweep: CROUCH · Freeze: hide behind a pillar · BONG: jump the wave</small>`;},
@@ -654,11 +718,12 @@ Object.assign(REG,{
     if(defeated())applyCalm();else{resetFight();B.g.visible=true;if(M.colliders.indexOf(bossCol)<0)M.colliders.push(bossCol);calmBlend(0);}
     for(const p of pool){const s=SPOTS[pool.indexOf(p)%SPOTS.length];if(p.pos.y<-1||rad(p.pos.x,p.pos.z)<R_PIT||Math.abs(p.pos.x-CX)>60)placeProp(p,s);}
     if(!defeated())setTimeout(()=>{if(M.currentRegion==='clockrealm'&&F.st==='dormant')toast('Time is broken here… follow the path to the great clock.','');},1800);},
-  onExit(to){if(fightOn())resetFight();player.speedMul=1;setTint('');barEl.style.display='none';nameEl.style.opacity=0;winEl.classList.add('hidden');unfreeze();F.rw=null;},
+  onExit(to){if(M.clockboltCine&&M.clockboltCine.active)M.clockboltCine.stop();if(F.st==='cine'||(F.st==='dying'&&F.shattered))F.st='dead';if(fightOn())resetFight();rsShow(0);player.speedMul=1;setTint('');barEl.style.display='none';nameEl.style.opacity=0;winEl.classList.add('hidden');unfreeze();F.rw=null;},
   onTick(dt){animDecor(dt);updatePool(dt);updateGate();updatePit();
+    if(F.shattered&&F.calmK<1){F.calmK=Math.min(1,F.calmK+dt/3.8);calmBlend(F.calmK);}
     if(F.st==='dying')updateDying(dt);else updateFight(dt);
     updateFx(dt);animBoss(dt);updateFlying(dt);}});
 if(defeated())applyCalm();
 M.setRegionVisible('clockrealm',M.currentRegion==='clockrealm');
 // debug hooks for tests
-M.clockrealm={F,B,cogs,pool,orbs,blades,waves,zones:F.zones,PILLAR_TH,stun,startPower,jamCog,hitBoss,doChime,lightCogs,ang,rad,ringX,ringZ,CX,CZ,get playerSafe(){return playerSafe();},startFight,resetFight};
+M.clockrealm={F,B,cogs,pool,orbs,blades,waves,zones:F.zones,PILLAR_TH,stun,startPower,jamCog,hitBoss,doChime,lightCogs,ang,rad,ringX,ringZ,CX,CZ,LAND,R_PIT,root,get playerSafe(){return playerSafe();},startFight,resetFight,replayCine,startDying,get winEl(){return winEl;}};
